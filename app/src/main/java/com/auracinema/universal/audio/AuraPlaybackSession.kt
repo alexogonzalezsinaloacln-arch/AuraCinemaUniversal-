@@ -102,6 +102,8 @@ class AuraPlaybackSession private constructor(
     fun pause(): Boolean {
         if (released || playerReleased || currentState == AuraPlaybackState.ERROR) return false
         playWhenReady = false
+        // A manual pause always cancels a pending transient-focus auto-resume.
+        resumeAfterTransientFocus = false
         if (currentState == AuraPlaybackState.PREPARING || currentState == AuraPlaybackState.PAUSED) return true
         if (currentState != AuraPlaybackState.PLAYING) return false
         return try {

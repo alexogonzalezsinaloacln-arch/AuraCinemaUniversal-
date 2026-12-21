@@ -105,8 +105,10 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [ ] Implement Android public-API capability adapter.
 - [x] Integrate the Android AudioTrack route inspector after PR #23 CI passed; hardware behavior remains unverified.
 - [x] Add the opt-in Android Equalizer session wrapper after PR #24 CI passed; runtime attachment to an AURA playback session remains pending.
-- [ ] Integrate the lifecycle-bound AudioTrack route-change monitor (PR #25 under CI review).
+- [x] Integrate the lifecycle-bound AudioTrack route-change monitor (PR #25 merged; hardware behavior remains unverified).
 - [ ] Implement Android public-API capability reporting for actual AURA-owned playback sessions.
+- [x] Add AURA-owned local MediaPlayer session with bounded seek, completion/error lifecycle and opt-in session Equalizer (PR #26 merged; local playback UI and hardware validation pending).
+- [x] Add Android audio-focus adapter and integrate focus request, denial, transient interruption/resume, ducking, permanent loss and focus reacquisition into playback (PR #27 and #28 merged).
 - [ ] Implement preamp/limiter only where supported, with lifecycle-safe release.
 - [ ] Measure Bluetooth, AUX, USB and HDMI routes on supported hardware; validate codec and passthrough claims.
 

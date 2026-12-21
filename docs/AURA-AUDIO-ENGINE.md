@@ -20,13 +20,14 @@ App-owned playback, route/capability inspection, app-session DSP, audio focus, o
 - Lifecycle-bound route-change monitor for one AURA-owned AudioTrack, with initial snapshot, callback registration/unregistration, idempotent close and failure isolation.
 - AURA-owned asynchronous MediaPlayer session for local/content URIs, with explicit prepare/play/pause/seek/completion/error/release lifecycle and opt-in Equalizer attachment to its audio session.
 - Audio-focus controller with an injectable port, idempotent request/release, normalized focus events and exception isolation.
+- Playback-session integration: focus is requested before playback; denial blocks start; transient loss pauses and conditionally resumes only interrupted playback; ducking applies 20% of the user's configured linear volume; permanent loss pauses and abandons focus; completion, error and close release focus.
 - Android adapter uses AudioFocusRequest on API 26+ and the legacy AudioManager request API on API 23–25. Focus denial is explicit; no playback is started implicitly.
 - Automated tests cover lifecycle and focus policy boundaries.
 
 ## Explicitly outside this slice
 - Network playback, DRM, background service, MediaSession and TV remote integration.
 - AudioTrack PCM playback pipeline; MediaPlayer does not expose its internal AudioTrack, so the AudioTrack route monitor is not attached to it.
-- Automatic pause/resume/duck policy wiring. Focus events are surfaced to the playback owner; the owner must apply product policy.
+- Product-level focus policy beyond this local session (for example, coordination across multiple AURA players and external media sessions).
 - Parametric EQ, preamp and limiter execution with verified signal-format gating.
 - System-wide DSP, ARC/eARC control, Atmos/DTS and passthrough claims.
 
@@ -40,7 +41,7 @@ App-owned playback, route/capability inspection, app-session DSP, audio focus, o
 2. Pass Android lint and debug APK build.
 3. Attach effects only to AURA-owned playback session IDs.
 4. Request focus before audible playback and handle denial explicitly.
-5. Apply pause/resume/duck policy in the playback owner, not in the platform adapter.
+5. Apply pause/resume/duck policy in the playback owner; explicit user pause must cancel pending automatic resume.
 6. Verify vendor failures degrade gracefully and release native resources.
 7. Measure routes and audible output on actual hardware.
 8. Publish only capabilities supported by recorded evidence.
