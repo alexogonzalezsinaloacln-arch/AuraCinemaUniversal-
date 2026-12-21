@@ -1,6 +1,6 @@
 # AURA AUDIO ENGINE — Engineering Baseline
 
-Status: domain contracts and DSP admission policy merged; Android route inspector implemented in review; DSP execution and hardware validation pending.
+Status: domain contracts and DSP admission policy merged; Android route inspector under CI review; opt-in Android app-session equalizer implementation in review; physical validation pending.
 
 ## Scope
 Route/capability inspection, app-session DSP where public APIs permit it, preamp/EQ/limiter contracts, output profiles and diagnostics.
@@ -14,27 +14,25 @@ Route/capability inspection, app-session DSP where public APIs permit it, preamp
 - Unknown capabilities remain unknown; unavailable capabilities include a reason.
 
 ## Implemented
-- Platform-neutral route, signal-format, evidence, capability and processing-scope contracts.
-- Validation for route metadata and capability evidence.
-- Pure DSP admission policy rejecting disconnected routes, encoded/unknown formats, unsupported scopes and unconfirmed capabilities.
-- JVM regression tests for these boundaries.
-- Android inspector for the route assigned to an AURA-owned AudioTrack.
-- Conservative mapping of Bluetooth, analog, USB, built-in, HDMI ARC and HDMI eARC output types.
-- Generic HDMI and unknown platform device types remain UNKNOWN; supported encodings are not mistaken for the active signal format.
+- Platform-neutral route, signal-format, evidence, capability and processing-scope contracts and conservative DSP admission policy.
+- JVM tests for signal and capability boundaries.
+- Android AudioTrack route inspector with conservative Bluetooth, analog, USB, built-in, HDMI ARC/eARC mapping. Generic HDMI remains UNKNOWN.
+- Opt-in Equalizer wrapper for AURA-owned audio sessions, with band-range validation, explicit enablement, vendor-failure isolation and idempotent release.
+- JVM tests for equalizer lifecycle and failure handling.
 
 ## Pending
-- Runtime integration with AURA-owned playback sessions and route-change lifecycle.
+- CI review and integration of Android route inspector and equalizer wrapper.
+- Runtime route-change observation in AURA-owned playback sessions.
 - Android capability and permission/error reporting beyond an AudioTrack's routed device.
-- Effect attachment and lifecycle-safe release for supported app audio sessions.
-- Parametric/graphic EQ, preamp and limiter execution.
+- Parametric EQ, preamp and limiter execution.
 - Bluetooth/AUX/USB/HDMI route measurements on target hardware.
 - System-wide DSP, ARC/eARC control, Atmos/DTS and passthrough claims.
 - TV Box measurements and physical validation.
 
 ## Acceptance sequence
-1. Verify domain tests and Android integration CI.
-2. Verify route inspector mapping tests and Android lint.
-3. Integrate inspector only with AURA-owned playback tracks; do not enumerate connected outputs as active.
-4. Implement effect lifecycle and failure-isolation tests.
-5. Measure each output route and format on actual supported hardware.
+1. Pass shared-domain and Android unit tests.
+2. Pass Android lint and debug APK build.
+3. Attach effects only to AURA-owned playback session IDs; never claim system-wide processing.
+4. Verify vendor failures degrade gracefully and release native resources.
+5. Measure routes and audible output on actual hardware.
 6. Publish only capabilities supported by recorded evidence.
