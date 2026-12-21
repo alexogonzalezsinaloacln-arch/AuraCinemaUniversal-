@@ -42,7 +42,7 @@ class AuraDesignTokensTest {
 
     @Test
     fun interactiveTargetMeetsMinimumTouchSize() {
-        assertTrue(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP >= 48f)
+        assertTrue(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP >= 48f)\n        assertTrue(AuraDesignTokens.Focus.BORDER_WIDTH_DP >= 2f)\n        assertTrue(AuraDesignTokens.Focus.SCALE > 1f)\n        assertTrue(AuraDesignTokens.Focus.SCALE_DURATION_MS > 0L)
     }
 
     private fun contrastRatio(foreground: Int, background: Int): Double {
