@@ -41,6 +41,47 @@ class AuraDpadNavigationTest {
         assertEquals(View.NO_ID, views.last().nextFocusRightId)
     }
 
+    @Test
+    fun homeNavigationConnectsThemeSearchAndApplicationRegions() {
+        val context = RuntimeEnvironment.getApplication()
+        val themes = List(3) { View(context) }
+        val search = View(context)
+        val apps = List(5) { View(context) }
+
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = themes,
+            searchField = search,
+            appTiles = apps,
+            columns = 4
+        )
+
+        assertEquals(search.id, themes.last().nextFocusDownId)
+        assertEquals(themes.last().id, search.nextFocusUpId)
+        assertEquals(apps.first().id, search.nextFocusDownId)
+        assertEquals(search.id, apps.first().nextFocusUpId)
+        assertEquals(apps[4].id, apps[0].nextFocusDownId)
+        assertEquals(View.NO_ID, apps.last().nextFocusDownId)
+        assertTrueAllHaveIds(themes + listOf(search) + apps)
+    }
+
+    @Test
+    fun homeNavigationKeepsSearchUsableWhenNoAppsMatch() {
+        val context = RuntimeEnvironment.getApplication()
+        val themes = List(2) { View(context) }
+        val search = View(context)
+
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = themes,
+            searchField = search,
+            appTiles = emptyList(),
+            columns = 4
+        )
+
+        assertEquals(themes.last().id, search.nextFocusUpId)
+        assertEquals(View.NO_ID, search.nextFocusDownId)
+        assertEquals(search.id, themes.last().nextFocusDownId)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun gridRejectsZeroColumns() {
         AuraDpadNavigation.connectGrid(emptyList(), columns = 0)
