@@ -47,7 +47,7 @@ The first reference client is Android TV / Google TV, including validation on th
 |---|---|
 | Product and architecture baseline | Documented |
 | AURA CORE software foundation | Implemented; automated tests, lint and debug APK packaging passed |
-| Android TV / Google TV client | Early launcher shell and scoped app-discovery prototype; physical-device validation pending |
+| Android TV / Google TV client | AURA HOME catalog sections and filters implemented in source; automated CI and physical-device validation pending |
 | Universal platform adapters | Planned |
 | AURA AUDIO ENGINE | Requirements documented; not implemented |
 | Cloud/backend services | Not implemented |
