@@ -105,7 +105,10 @@ object MediaSessionHub {
  */
 class AuraMediaNotificationListener : NotificationListenerService() {
     private lateinit var mediaSessionManager: MediaSessionManager
+    private val controllerLock = Any()
+    private val publishLock = Any()
     private val controllers = LinkedHashMap<MediaController, MediaController.Callback>()
+    private var activeSessionsListenerRegistered = false
 
     private val activeSessionsListener =
         MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
@@ -118,65 +121,109 @@ class AuraMediaNotificationListener : NotificationListenerService() {
         val component = ComponentName(this, AuraMediaNotificationListener::class.java)
         try {
             mediaSessionManager.addOnActiveSessionsChangedListener(activeSessionsListener, component)
+            activeSessionsListenerRegistered = true
             updateControllers(mediaSessionManager.getActiveSessions(component))
         } catch (_: SecurityException) {
+            unregisterActiveSessionsListener()
+            clearControllers()
+            MediaSessionHub.publish(emptyList())
+        } catch (_: RuntimeException) {
+            unregisterActiveSessionsListener()
+            clearControllers()
             MediaSessionHub.publish(emptyList())
         }
     }
 
     override fun onListenerDisconnected() {
-        if (::mediaSessionManager.isInitialized) {
-            runCatching {
-                mediaSessionManager.removeOnActiveSessionsChangedListener(activeSessionsListener)
-            }
-        }
+        unregisterActiveSessionsListener()
         clearControllers()
         MediaSessionHub.publish(emptyList())
         super.onListenerDisconnected()
     }
 
     override fun onDestroy() {
+        unregisterActiveSessionsListener()
         clearControllers()
         MediaSessionHub.publish(emptyList())
         super.onDestroy()
     }
 
-    private fun updateControllers(sessions: List<MediaController>) {
-        val current = sessions.toSet()
-        controllers.keys.filterNot { it in current }.forEach { controller ->
-            controllers.remove(controller)?.let { callback ->
-                controller.unregisterCallback(callback)
-            }
+    private fun unregisterActiveSessionsListener() {
+        if (!activeSessionsListenerRegistered || !::mediaSessionManager.isInitialized) return
+        activeSessionsListenerRegistered = false
+        runCatching {
+            mediaSessionManager.removeOnActiveSessionsChangedListener(activeSessionsListener)
         }
-        sessions.forEach { controller ->
-            if (!controllers.containsKey(controller)) {
-                val callback = object : MediaController.Callback() {
-                    override fun onMetadataChanged(metadata: MediaMetadata?) = publishCurrent()
-                    override fun onPlaybackStateChanged(state: PlaybackState?) = publishCurrent()
-                    override fun onSessionDestroyed() = publishCurrent()
-                    override fun onExtrasChanged(extras: Bundle?) = publishCurrent()
+    }
+
+    private fun updateControllers(sessions: List<MediaController>) {
+        synchronized(controllerLock) {
+            val current = sessions.toSet()
+            controllers.keys.filterNot { it in current }.forEach { controller ->
+                controllers.remove(controller)?.let { callback ->
+                    runCatching { controller.unregisterCallback(callback) }
                 }
-                controllers[controller] = callback
-                runCatching { controller.registerCallback(callback) }
+            }
+
+            sessions.forEach { controller ->
+                if (!controllers.containsKey(controller)) {
+                    val callback = object : MediaController.Callback() {
+                        override fun onMetadataChanged(metadata: MediaMetadata?) = publishCurrent()
+                        override fun onPlaybackStateChanged(state: PlaybackState?) = publishCurrent()
+                        override fun onExtrasChanged(extras: Bundle?) = publishCurrent()
+
+                        override fun onSessionDestroyed() {
+                            removeController(controller)
+                        }
+                    }
+                    controllers[controller] = callback
+                    val registered = runCatching { controller.registerCallback(callback) }.isSuccess
+                    if (!registered) controllers.remove(controller)
+                }
             }
         }
         publishCurrent()
     }
 
+    private fun removeController(controller: MediaController) {
+        val callback = synchronized(controllerLock) {
+            controllers.remove(controller)
+        }
+        if (callback != null) {
+            runCatching { controller.unregisterCallback(callback) }
+            publishCurrent()
+        }
+    }
+
     private fun publishCurrent() {
-        val snapshots = controllers.keys.mapNotNull { controller ->
-            runCatching { controller.toSnapshot() }.getOrNull()
-        }.sortedByDescending { it.isPlaying }
-        val primary = controllers.keys.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: controllers.keys.firstOrNull()
-        MediaSessionHub.publish(snapshots, primary)
+        // Serialize publications so an older callback cannot overwrite a newer
+        // empty/disconnected state after it has already been published.
+        synchronized(publishLock) {
+            val activeControllers = synchronized(controllerLock) { controllers.keys.toList() }
+            val entries = activeControllers.mapNotNull { controller ->
+                runCatching { controller to controller.toSnapshot() }.getOrNull()
+            }
+            val primaryEntry = entries.firstOrNull { it.second.isPlaying } ?: entries.firstOrNull()
+            val orderedEntries = if (primaryEntry == null) {
+                entries
+            } else {
+                listOf(primaryEntry) + entries.filterNot { it.first == primaryEntry.first }
+                    .sortedByDescending { it.second.isPlaying }
+            }
+            MediaSessionHub.publish(
+                orderedEntries.map { it.second },
+                primaryEntry?.first
+            )
+        }
     }
 
     private fun clearControllers() {
-        controllers.forEach { (controller, callback) ->
+        val callbacks = synchronized(controllerLock) {
+            controllers.toMap().also { controllers.clear() }
+        }
+        callbacks.forEach { (controller, callback) ->
             runCatching { controller.unregisterCallback(callback) }
         }
-        controllers.clear()
     }
 
     private fun MediaController.toSnapshot(): MediaSessionSnapshot {
