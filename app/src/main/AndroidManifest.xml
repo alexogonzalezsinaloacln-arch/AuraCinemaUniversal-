@@ -40,6 +40,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".media.AuraPlayerActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
         <!-- User-enabled special access; AURA never reads notification contents. -->
         <service
             android:name=".media.AuraMediaNotificationListener"

@@ -26,6 +26,7 @@ import com.auracinema.universal.ui.theme.AuraDpadNavigation
 import com.auracinema.universal.feature.home.AuraHomeScreen
 import com.auracinema.universal.feature.home.HomeFilter
 import com.auracinema.universal.media.AuraMediaAccess
+import com.auracinema.universal.media.AuraPlayerActivity
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -91,8 +92,13 @@ class MainActivity : Activity() {
             onDiscoverCategorySelected = ::openStoreSearch
         )
         val homeRoot = homeScreen.build() as LinearLayout
+        mediaPlayerButton = buildMediaPlayerButton()
         mediaAccessButton = buildMediaAccessButton()
+        homeRoot.addView(mediaPlayerButton, homeRoot.childCount - 1)
         homeRoot.addView(mediaAccessButton, homeRoot.childCount - 1)
+        mediaPlayerButton.nextFocusUpId = homeScreen.searchInput.id
+        mediaAccessButton.nextFocusLeftId = mediaPlayerButton.id
+        mediaPlayerButton.nextFocusRightId = mediaAccessButton.id
         setContentView(homeRoot)
     }
 
@@ -113,6 +119,26 @@ class MainActivity : Activity() {
     }
 
     private lateinit var mediaAccessButton: TextView
+    private lateinit var mediaPlayerButton: TextView
+
+    private fun buildMediaPlayerButton(): TextView = TextView(this).apply {
+        id = View.generateViewId()
+        text = "ABRIR REPRODUCTOR AURA"
+        textSize = 12f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        isFocusable = true
+        isClickable = true
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        background = AuraViewStyles.focusableTile(this@MainActivity, focused = false, palette = themePalette)
+        contentDescription = "Abrir reproductor local de audio AURA"
+        setOnFocusChangeListener { view, focused ->
+            view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
+        }
+        setOnClickListener {
+            startActivity(Intent(this@MainActivity, AuraPlayerActivity::class.java))
+        }
+    }
 
     private fun buildMediaAccessButton(): TextView = TextView(this).apply {
         textSize = 12f
