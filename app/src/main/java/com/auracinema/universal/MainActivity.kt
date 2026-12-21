@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private var searchQuery: String = ""
     private lateinit var homeScreen: AuraHomeScreen
     private var selectedHomeFilter: HomeFilter = HomeFilter.ALL
+    private var isDiscoverMode: Boolean = false
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -81,7 +82,13 @@ class MainActivity : Activity() {
                     .putString(KEY_SELECTED_THEME, option.id)
                     .apply()
                 recreate()
-            }
+            },
+            onCatalogModeSelected = { discover ->
+                isDiscoverMode = discover
+                homeScreen.updateCatalogTabs(discover)
+                renderApps()
+            },
+            onDiscoverCategorySelected = ::openStoreSearch
         )
         val homeRoot = homeScreen.build() as LinearLayout
         mediaAccessButton = buildMediaAccessButton()
@@ -165,6 +172,25 @@ class MainActivity : Activity() {
         val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
             ?.toSet().orEmpty()
         container.removeAllViews()
+
+        if (isDiscoverMode) {
+            val categories = listOf(
+                "Streaming" to "Películas, series y televisión",
+                "Música" to "Reproductores y servicios de audio",
+                "Reproductores" to "Reproductores de vídeo y formatos locales",
+                "Smart Home" to "Control de hogar y dispositivos conectados",
+                "Juegos" to "Juegos compatibles con Android TV",
+                "Herramientas" to "Utilidades y aplicaciones para tu pantalla"
+            )
+            categories.forEach { (title, description) ->
+                container.addView(homeScreen.createDiscoverCategoryCard(title, description) {
+                    openStoreSearch(title)
+                }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) })
+            }
+            return
+        }
 
         if (apps.isEmpty()) {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
@@ -332,6 +358,33 @@ class MainActivity : Activity() {
         AppCategory.GAMES -> "Juegos"
         AppCategory.TOOLS -> "Herramientas"
         AppCategory.OTHER -> "Otros"
+    }
+
+    private fun openStoreSearch(category: String) {
+        val query = "Android TV $category"
+        val marketIntent = Intent(
+            Intent.ACTION_VIEW,
+            android.net.Uri.parse("market://search?q=" + android.net.Uri.encode(query))
+        )
+        try {
+            startActivity(marketIntent)
+        } catch (_: Exception) {
+            val webIntent = Intent(
+                Intent.ACTION_VIEW,
+                android.net.Uri.parse(
+                    "https://play.google.com/store/search?q=" + android.net.Uri.encode(query) + "&c=apps"
+                )
+            )
+            try {
+                startActivity(webIntent)
+            } catch (_: Exception) {
+                AlertDialog.Builder(this)
+                    .setTitle("Tienda no disponible")
+                    .setMessage("No se pudo abrir Google Play en este dispositivo. Puedes consultar la tienda oficial desde un navegador.")
+                    .setPositiveButton("Entendido", null)
+                    .show()
+            }
+        }
     }
 
     private fun launchApp(component: ComponentName) {

@@ -30,12 +30,15 @@ class AuraHomeScreen(
     private val selectedFilter: () -> HomeFilter,
     private val onSearchChanged: (String) -> Unit,
     private val onFilterSelected: (HomeFilter) -> Unit,
-    private val onThemeSelected: (AuraThemePalette) -> Unit
+    private val onThemeSelected: (AuraThemePalette) -> Unit,
+    private val onCatalogModeSelected: (Boolean) -> Unit,
+    private val onDiscoverCategorySelected: (String) -> Unit
 ) {
     val searchInput: EditText
     val appContainer: LinearLayout
     val nowPlayingWidget: NowPlayingWidget
     private val navigationItems = mutableMapOf<HomeFilter, TextView>()
+    private val catalogTabItems = mutableMapOf<Boolean, TextView>()
 
     init {
         searchInput = EditText(activity).apply {
@@ -112,6 +115,9 @@ class AuraHomeScreen(
         root.addView(buildCatalogNavigation(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(8) })
+        root.addView(buildCatalogTabs(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
 
         val scroll = ScrollView(activity).apply { isFillViewport = false }
         scroll.addView(appContainer)
@@ -163,6 +169,96 @@ class AuraHomeScreen(
     fun updateNavigation() {
         navigationItems.forEach { (filter, view) -> styleNavigationItem(view, filter) }
     }
+
+    fun updateCatalogTabs(discoverSelected: Boolean) {
+        catalogTabItems.forEach { (discover, view) ->
+            styleCatalogTab(view, discover, discover == discoverSelected)
+        }
+    }
+
+    fun createDiscoverCategoryCard(
+        title: String,
+        description: String,
+        onClick: () -> Unit
+    ): View = TextView(activity).apply {
+        text = "$title\\n$description\\nABRIR EN TIENDA OFICIAL  ›"
+        textSize = 14f
+        setTextColor(palette.textPrimary)
+        setPadding(dp(18), dp(14), dp(18), dp(14))
+        minHeight = dp(84)
+        gravity = Gravity.CENTER_VERTICAL
+        isFocusable = true
+        isClickable = true
+        contentDescription = "$title. $description. Buscar en la tienda oficial."
+        background = rounded(palette.surface, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)).apply {
+            setStroke(dp(1), palette.borderSubtle)
+        }
+        setOnFocusChangeListener { view, focused ->
+            view.background = rounded(
+                if (focused) palette.surfaceFocused else palette.surface,
+                dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)
+            ).apply {
+                setStroke(
+                    dp(if (focused) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                    if (focused) palette.focusOutline else palette.borderSubtle
+                )
+            }
+        }
+        setOnClickListener { onClick() }
+    }
+
+    
+    private fun buildCatalogTabs(): View {
+        val tabs = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            contentDescription = "Pestañas del catálogo"
+        }
+        listOf(false to "INSTALLED", true to "DISCOVER").forEach { (discover, title) ->
+            val tab = TextView(activity).apply {
+                text = title
+                textSize = 12f
+                gravity = Gravity.CENTER
+                isFocusable = true
+                isClickable = true
+                setPadding(dp(18), 0, dp(18), 0)
+                contentDescription = if (discover) "Descubrir aplicaciones" else "Aplicaciones instaladas"
+                setOnFocusChangeListener { view, _ ->
+                    styleCatalogTab(view, discover, view.isSelected)
+                }
+                setOnClickListener { onCatalogModeSelected(discover) }
+            }
+            catalogTabItems[discover] = tab
+            tabs.addView(tab, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
+            ).apply { marginEnd = dp(8) })
+        }
+        AuraDpadNavigation.connectLinear(tabs.childrenViews())
+        updateCatalogTabs(false)
+        return tabs
+    }
+
+    private fun styleCatalogTab(view: View, discover: Boolean, selected: Boolean) {
+        val emphasized = selected || view.hasFocus()
+        (view as TextView).apply {
+            isSelected = selected
+            setTextColor(if (emphasized) palette.gold else palette.textSecondary)
+            typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            background = rounded(
+                if (emphasized) palette.surfaceFocused else palette.surface,
+                dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
+            ).apply {
+                setStroke(
+                    dp(if (emphasized) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                    if (emphasized) palette.focusOutline else palette.borderSubtle
+                )
+            }
+        }
+    }
+
+    private fun LinearLayout.childrenViews(): List<View> =
+        (0 until childCount).map { getChildAt(it) }
 
     private fun buildThemePicker(): View {
         val selector = LinearLayout(activity).apply {

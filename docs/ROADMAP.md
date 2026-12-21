@@ -79,7 +79,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Correct Poweramp classification to Music and add SmartTube video-player classification.
 - [x] Add regression coverage for known packages, label fallback and unknown-app safety.
 - [x] Add local, persistent per-app category overrides with reset-to-automatic behavior and D-pad accessible option dialogs.
-- [ ] Complete the broader two-tab catalog UI (Installed / Discover) and full catalog presentation.
+- [x] Add remote-focusable Installed / Discover catalog tabs and category-based official Google Play search handoffs with browser fallback.
+- [ ] Complete full catalog presentation, including verified compatibility metadata and install-state-aware recommendations.
 - [ ] Verify package IDs for user-reported apps (including Tizen Cobalto) from actual device inventory; unknown IDs remain Other until confirmed.
 - [ ] Official-store discovery and safe launch/install handoffs.
 
