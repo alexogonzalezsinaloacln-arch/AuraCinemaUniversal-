@@ -201,7 +201,8 @@ class MainActivity : Activity() {
                 )
             }
             val categoryCards = (0 until container.childCount).map { container.getChildAt(it) }
-            AuraDpadNavigation.connectLinear(categoryCards, upBoundaryId = homeScreen.searchInput.id)
+            AuraDpadNavigation.connectLinear(categoryCards)
+            categoryCards.forEach { it.nextFocusUpId = homeScreen.searchInput.id }
             if (restoreCatalogFocus ||
                 (!homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)
             ) {
