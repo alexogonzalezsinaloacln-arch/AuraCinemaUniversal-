@@ -196,6 +196,6 @@ class MainActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val CONTENT_ID = 0xAURA01
+        private const val CONTENT_ID = 0x00A001
     }
 }
