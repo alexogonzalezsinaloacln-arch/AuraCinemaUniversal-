@@ -34,7 +34,14 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [ ] Add module lifecycle and failure-isolation unit tests.
 - [ ] Add settings migration tests.
 - [ ] Add structured diagnostics and startup/resource measurements.
+- [x] Define versioned first-run onboarding state in CORE settings.
+- [ ] Implement and validate the cinematic welcome UI after CORE is stable.
 - [ ] Verify CORE initialization and behavior on Android TV reference hardware.
+
+## Cross-module experience requirement
+
+- [x] Specify AURA first-run welcome sequence and performance/accessibility contract (`docs/AURA-FIRST-RUN-EXPERIENCE.md`).
+- [ ] Implement visual onboarding in the presentation layer after module 00 is complete.
 
 ## Subsequent modules
 
