@@ -25,6 +25,7 @@ import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraDpadNavigation
 import com.auracinema.universal.feature.home.AuraHomeScreen
 import com.auracinema.universal.feature.home.HomeFilter
+import com.auracinema.universal.media.AuraMediaAccess
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -82,7 +83,10 @@ class MainActivity : Activity() {
                 recreate()
             }
         )
-        setContentView(homeScreen.build())
+        val homeRoot = homeScreen.build() as LinearLayout
+        mediaAccessButton = buildMediaAccessButton()
+        homeRoot.addView(mediaAccessButton, homeRoot.childCount - 1)
+        setContentView(homeRoot)
     }
 
     override fun onStart() {
@@ -98,6 +102,47 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshApps()
+        updateMediaAccessStatus()
+    }
+
+    private lateinit var mediaAccessButton: TextView
+
+    private fun buildMediaAccessButton(): TextView = TextView(this).apply {
+        textSize = 12f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        isFocusable = true
+        isClickable = true
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        background = AuraViewStyles.focusableTile(this@MainActivity, focused = false, palette = themePalette)
+        contentDescription = "Configurar acceso de controles multimedia"
+        setOnFocusChangeListener { view, focused ->
+            view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
+        }
+        setOnClickListener {
+            if (!AuraMediaAccess.openSettings(this@MainActivity)) {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Acceso multimedia")
+                    .setMessage("Abre Ajustes > Acceso especial de aplicaciones > Acceso a notificaciones y activa AURA CINEMA.")
+                    .setPositiveButton("Entendido", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun updateMediaAccessStatus() {
+        if (!::mediaAccessButton.isInitialized) return
+        val granted = AuraMediaAccess.isNotificationAccessGranted(this)
+        mediaAccessButton.text = if (granted) {
+            "ACCESO MULTIMEDIA ACTIVADO  •  GESTIONAR"
+        } else {
+            "ACTIVAR CONTROLES MULTIMEDIA"
+        }
+        mediaAccessButton.contentDescription = if (granted) {
+            "Acceso a sesiones multimedia activado. Abrir ajustes."
+        } else {
+            "Activar acceso a sesiones multimedia. Se abrirán los ajustes del sistema."
+        }
     }
 
     private fun refreshApps() {
