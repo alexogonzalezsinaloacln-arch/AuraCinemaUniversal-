@@ -109,6 +109,7 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     private val publishLock = Any()
     private val controllers = LinkedHashMap<MediaController, MediaController.Callback>()
     private var activeSessionsListenerRegistered = false
+    @Volatile private var listenerActive = false
 
     private val activeSessionsListener =
         MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
@@ -118,34 +119,37 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
+        synchronized(publishLock) { listenerActive = true }
         val component = ComponentName(this, AuraMediaNotificationListener::class.java)
         try {
             mediaSessionManager.addOnActiveSessionsChangedListener(activeSessionsListener, component)
             activeSessionsListenerRegistered = true
             updateControllers(mediaSessionManager.getActiveSessions(component))
         } catch (_: SecurityException) {
-            unregisterActiveSessionsListener()
-            clearControllers()
-            MediaSessionHub.publish(emptyList())
+            resetListenerState()
         } catch (_: RuntimeException) {
-            unregisterActiveSessionsListener()
-            clearControllers()
-            MediaSessionHub.publish(emptyList())
+            resetListenerState()
         }
     }
 
     override fun onListenerDisconnected() {
-        unregisterActiveSessionsListener()
-        clearControllers()
-        MediaSessionHub.publish(emptyList())
+        resetListenerState()
         super.onListenerDisconnected()
     }
 
     override fun onDestroy() {
-        unregisterActiveSessionsListener()
-        clearControllers()
-        MediaSessionHub.publish(emptyList())
+        resetListenerState()
         super.onDestroy()
+    }
+
+    /** Atomically invalidate callbacks, clear controllers, and publish the empty state. */
+    private fun resetListenerState() {
+        synchronized(publishLock) {
+            listenerActive = false
+            unregisterActiveSessionsListener()
+            clearControllers()
+            MediaSessionHub.publish(emptyList())
+        }
     }
 
     private fun unregisterActiveSessionsListener() {
@@ -157,7 +161,9 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     }
 
     private fun updateControllers(sessions: List<MediaController>) {
-        synchronized(controllerLock) {
+        synchronized(publishLock) {
+            if (!listenerActive) return
+            synchronized(controllerLock) {
             val current = sessions.toSet()
             controllers.keys.filterNot { it in current }.forEach { controller ->
                 controllers.remove(controller)?.let { callback ->
@@ -181,8 +187,9 @@ class AuraMediaNotificationListener : NotificationListenerService() {
                     if (!registered) controllers.remove(controller)
                 }
             }
+            }
+            publishCurrent()
         }
-        publishCurrent()
     }
 
     private fun removeController(controller: MediaController) {
@@ -196,9 +203,13 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     }
 
     private fun publishCurrent() {
-        // Serialize publications so an older callback cannot overwrite a newer
-        // empty/disconnected state after it has already been published.
+        // Lifecycle invalidation and publication share this lock. A callback queued
+        // before disconnect cannot republish stale controllers after reset.
         synchronized(publishLock) {
+            if (!listenerActive) {
+                MediaSessionHub.publish(emptyList())
+                return
+            }
             val activeControllers = synchronized(controllerLock) { controllers.keys.toList() }
             val entries = activeControllers.mapNotNull { controller ->
                 runCatching { controller to controller.toSnapshot() }.getOrNull()
