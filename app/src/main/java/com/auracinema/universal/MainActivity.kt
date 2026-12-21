@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.auracinema.universal.core.catalog.AppCatalogPolicy
+import com.auracinema.universal.core.catalog.AppCategory
 import com.auracinema.universal.core.catalog.AppCategoryClassifier
 import com.auracinema.universal.core.catalog.AppDescriptor
 import com.auracinema.universal.media.NowPlayingWidget
