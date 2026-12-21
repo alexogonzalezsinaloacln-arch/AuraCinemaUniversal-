@@ -23,17 +23,22 @@ class AuraEventBus {
         override fun close() = dispose()
     }
 
-    private val listeners = CopyOnWriteArrayList<Listener>()
+    // A distinct wrapper gives every subscribe() call its own identity, even when
+    // the same Listener instance is registered more than once.
+    private class Subscriber(val listener: Listener)
+
+    private val listeners = CopyOnWriteArrayList<Subscriber>()
 
     fun subscribe(listener: Listener): Subscription {
-        listeners.add(listener)
-        return Subscription { listeners.remove(listener) }
+        val subscriber = Subscriber(listener)
+        listeners.add(subscriber)
+        return Subscription { listeners.remove(subscriber) }
     }
 
     fun publish(event: Event) {
-        listeners.forEach { listener ->
+        listeners.forEach { subscriber ->
             try {
-                listener.onEvent(event)
+                subscriber.listener.onEvent(event)
             } catch (_: RuntimeException) {
                 // A faulty optional subscriber must not break other modules.
             }
