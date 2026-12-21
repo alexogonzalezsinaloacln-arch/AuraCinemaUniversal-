@@ -1,5 +1,7 @@
 package com.auracinema.universal.core
 
+import java.util.ArrayDeque
+
 /**
  * Bounded, in-memory diagnostics for CORE and feature modules.
  *
