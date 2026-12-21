@@ -7,7 +7,11 @@ import org.junit.Test
 class CapabilityRegistryTest {
     @Test fun snapshotsDoNotExposeMutableConstraintLists() {
         val registry = CapabilityRegistry()
-        val constraints = mutableListOf("Android API support required")
+        val constraints = mutableListOf(
+            "Android API support required",
+            "Device audio session must be available"
+        )
+        val expected = constraints.toList()
         val report = CapabilityReport(
             id = CapabilityId.AUDIO_EFFECTS,
             available = true,
@@ -18,12 +22,22 @@ class CapabilityRegistryTest {
 
         registry.update(report)
         constraints += "mutated after update"
+
         val returned = registry.get(CapabilityId.AUDIO_EFFECTS)!!
+        assertEquals(expected, returned.constraints)
         assertThrows(UnsupportedOperationException::class.java) {
-            (returned.constraints as MutableList<String>).add("mutated returned snapshot")
+            (returned.constraints as MutableList<String>).add("mutated returned value")
         }
 
-        assertEquals(listOf("Android API support required"), registry.snapshot().single().constraints)
+        val snapshot = registry.snapshot()
+        assertEquals(expected, snapshot.single().constraints)
+        assertThrows(UnsupportedOperationException::class.java) {
+            (snapshot.single().constraints as MutableList<String>).add("mutated snapshot value")
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (snapshot as MutableList<CapabilityReport>).clear()
+        }
+        assertEquals(expected, registry.get(CapabilityId.AUDIO_EFFECTS)!!.constraints)
     }
 
     @Test fun newerReportReplacesPreviousReportForSameCapability() {
