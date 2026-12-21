@@ -429,7 +429,7 @@ class MainActivity : Activity() {
                         packageName = info.activityInfo.packageName,
                         activityName = info.activityInfo.name,
                         title = info.loadLabel(packageManager).toString(),
-                        category = AppCategoryClassifier.classify(info.activityInfo.packageName)
+                        category = AppCategoryClassifier.classify(info.activityInfo.packageName, info.loadLabel(packageManager).toString())
                     )
                 )
             }
