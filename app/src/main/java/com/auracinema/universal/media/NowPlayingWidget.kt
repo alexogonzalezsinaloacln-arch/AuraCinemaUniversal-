@@ -1,59 +1,73 @@
 package com.auracinema.universal.media
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.auracinema.universal.ui.theme.AuraDesignTokens
+import com.auracinema.universal.ui.theme.AuraMotion
+import com.auracinema.universal.ui.theme.AuraThemePalette
+import com.auracinema.universal.ui.theme.AuraThemes
+import com.auracinema.universal.ui.theme.AuraViewStyles
 
-/** Compact, remote-friendly Now Playing widget for AURA screens. */
-class NowPlayingWidget(context: Context) : LinearLayout(context) {
-    private val gold = Color.rgb(201, 169, 110)
-    private val foregroundColor = Color.rgb(244, 240, 231)
-    private val muted = Color.rgb(164, 164, 164)
+/** Compact, theme-aware and remote-friendly Now Playing widget for AURA screens. */
+class NowPlayingWidget(
+    context: Context,
+    private val palette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+) : LinearLayout(context) {
     private val title = TextView(context)
     private val subtitle = TextView(context)
     private val status = TextView(context)
     private val playPause = actionButton("▶", "Reproducir o pausar")
-    private val previous = actionButton("◀|", "Anterior")
-    private val next = actionButton("|▶", "Siguiente")
+    private val previous = actionButton("◀|", "Pista anterior")
+    private val next = actionButton("|▶", "Pista siguiente")
     private var subscription: AutoCloseable? = null
     private var latest: MediaSessionSnapshot? = null
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(14), dp(9), dp(14), dp(9))
-        background = rounded(Color.rgb(25, 27, 31), dp(12))
+        setPadding(
+            dp(AuraDesignTokens.Spacing.MEDIA_WIDGET_HORIZONTAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_WIDGET_VERTICAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_WIDGET_HORIZONTAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_WIDGET_VERTICAL_PADDING_DP)
+        )
+        background = AuraViewStyles.cardSurface(context, palette)
         visibility = View.GONE
+        isFocusable = false
+        contentDescription = "Reproductor multimedia actual"
 
         val identity = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER_VERTICAL
+            isFocusable = false
         }
         identity.addView(TextView(context).apply {
             text = "AURA  •  NOW PLAYING"
-            textSize = 9f
-            setTextColor(gold)
+            textSize = AuraDesignTokens.Typography.MEDIA_KICKER_SP
+            setTextColor(palette.gold)
             typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
         })
         title.apply {
-            textSize = 14f
-            setTextColor(foregroundColor)
+            textSize = AuraDesignTokens.Typography.MEDIA_TITLE_SP
+            setTextColor(palette.textPrimary)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         subtitle.apply {
-            textSize = 11f
-            setTextColor(muted)
+            textSize = AuraDesignTokens.Typography.MEDIA_SUBTITLE_SP
+            setTextColor(palette.textSecondary)
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         status.apply {
-            textSize = 10f
-            setTextColor(muted)
+            textSize = AuraDesignTokens.Typography.MEDIA_STATUS_SP
+            setTextColor(palette.textSecondary)
             maxLines = 1
         }
         identity.addView(title)
@@ -61,9 +75,15 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         identity.addView(status)
         addView(identity, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
-        previous.setOnClickListener { if (latest?.canSkipPrevious == true) MediaSessionHub.skipPrevious() }
-        playPause.setOnClickListener { if (latest?.canPlayPause == true) MediaSessionHub.playPause() }
-        next.setOnClickListener { if (latest?.canSkipNext == true) MediaSessionHub.skipNext() }
+        previous.setOnClickListener {
+            if (latest?.canSkipPrevious == true) MediaSessionHub.skipPrevious()
+        }
+        playPause.setOnClickListener {
+            if (latest?.canPlayPause == true) MediaSessionHub.playPause()
+        }
+        next.setOnClickListener {
+            if (latest?.canSkipNext == true) MediaSessionHub.skipNext()
+        }
         addView(previous, actionParams())
         addView(playPause, actionParams())
         addView(next, actionParams())
@@ -104,23 +124,35 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
     private fun actionButton(symbol: String, description: String) = TextView(context).apply {
         text = symbol
         contentDescription = description
-        textSize = 17f
+        textSize = AuraDesignTokens.Typography.MEDIA_ACTION_SP
         gravity = Gravity.CENTER
-        setTextColor(foregroundColor)
+        setTextColor(palette.textPrimary)
+        minWidth = dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_SIZE_DP)
+        minHeight = dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_SIZE_DP)
         isFocusable = true
         isClickable = true
-        background = rounded(Color.rgb(48, 42, 32), dp(8))
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        background = AuraViewStyles.focusableControl(context, focused = false, palette = palette)
+        setPadding(
+            dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_HORIZONTAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_VERTICAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_HORIZONTAL_PADDING_DP),
+            dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_VERTICAL_PADDING_DP)
+        )
         setOnFocusChangeListener { view, focused ->
-            view.background = rounded(
-                if (focused) Color.rgb(75, 61, 39) else Color.rgb(48, 42, 32),
-                dp(8)
+            view.background = AuraViewStyles.focusableControl(context, focused, palette)
+            AuraMotion.animateScale(
+                view,
+                if (focused) AuraDesignTokens.Focus.SCALE else 1f,
+                AuraDesignTokens.Focus.SCALE_DURATION_MS
             )
         }
     }
 
-    private fun actionParams() = LayoutParams(dp(48), dp(42)).apply {
-        marginStart = dp(6)
+    private fun actionParams() = LayoutParams(
+        dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_SIZE_DP),
+        dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_SIZE_DP)
+    ).apply {
+        marginStart = dp(AuraDesignTokens.Spacing.MEDIA_CONTROL_GAP_DP)
     }
 
     private fun formatTime(milliseconds: Long?): String {
@@ -129,11 +161,6 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
     }
 
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius.toFloat()
-    }
-
-    private fun dp(value: Int): Int =
+    private fun dp(value: Float): Int =
         (value * resources.displayMetrics.density).toInt()
 }

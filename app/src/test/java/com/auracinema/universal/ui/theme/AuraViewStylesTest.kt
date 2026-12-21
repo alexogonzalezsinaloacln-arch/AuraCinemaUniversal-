@@ -17,7 +17,6 @@ class AuraViewStylesTest {
         val resting = AuraViewStyles.focusableTile(context, focused = false, palette = AuraThemes.GRAPHITE)
         val focused = AuraViewStyles.focusableTile(context, focused = true, palette = AuraThemes.GRAPHITE)
 
-        assertTrue(resting is GradientDrawable)
         assertEquals(AuraThemes.GRAPHITE.surface, resting.color?.defaultColor)
         assertEquals(AuraThemes.GRAPHITE.surfaceFocused, focused.color?.defaultColor)
         assertEquals(
@@ -26,5 +25,34 @@ class AuraViewStylesTest {
             0.01f
         )
         assertNotSame(resting, focused)
+    }
+
+    @Test
+    fun focusableControlUsesSelectedAndFocusedStatesConsistently() {
+        val context = RuntimeEnvironment.getApplication()
+        val resting = AuraViewStyles.focusableControl(context, focused = false, palette = AuraThemes.GRAPHITE)
+        val selected = AuraViewStyles.focusableControl(
+            context, focused = false, palette = AuraThemes.GRAPHITE, selected = true
+        )
+        val focused = AuraViewStyles.focusableControl(context, focused = true, palette = AuraThemes.GRAPHITE)
+
+        assertEquals(AuraThemes.GRAPHITE.surface, resting.color?.defaultColor)
+        assertEquals(AuraThemes.GRAPHITE.surfaceFocused, selected.color?.defaultColor)
+        assertEquals(AuraThemes.GRAPHITE.surfaceFocused, focused.color?.defaultColor)
+        assertNotSame(resting, selected)
+    }
+
+    @Test
+    fun mediaCardSurfaceUsesTheActivePalette() {
+        val context = RuntimeEnvironment.getApplication()
+        val card = AuraViewStyles.cardSurface(context, AuraThemes.HIGH_CONTRAST)
+
+        assertEquals(AuraThemes.HIGH_CONTRAST.surfaceElevated, card.color?.defaultColor)
+        assertEquals(
+            AuraDesignTokens.Shape.CARD_RADIUS_DP * context.resources.displayMetrics.density,
+            card.cornerRadius,
+            0.01f
+        )
+        assertTrue(card is GradientDrawable)
     }
 }

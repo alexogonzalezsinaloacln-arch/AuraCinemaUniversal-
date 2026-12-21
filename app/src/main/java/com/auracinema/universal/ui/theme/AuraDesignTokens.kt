@@ -40,6 +40,12 @@ object AuraDesignTokens {
         const val HERO_TITLE_BOTTOM_GAP_DP = 6f
         const val APP_ICON_SIZE_DP = 38f
         const val APP_TILE_HEIGHT_DP = 100f
+        const val MEDIA_WIDGET_HORIZONTAL_PADDING_DP = 14f
+        const val MEDIA_WIDGET_VERTICAL_PADDING_DP = 9f
+        const val MEDIA_CONTROL_SIZE_DP = MIN_INTERACTIVE_TARGET_DP
+        const val MEDIA_CONTROL_GAP_DP = 6f
+        const val MEDIA_CONTROL_HORIZONTAL_PADDING_DP = 10f
+        const val MEDIA_CONTROL_VERTICAL_PADDING_DP = 8f
     }
 
     object Shape {
@@ -57,6 +63,11 @@ object AuraDesignTokens {
         const val SUBTITLE_SP = 15f
         const val TITLE_SP = 27f
         const val BRAND_SP = 25f
+        const val MEDIA_KICKER_SP = 9f
+        const val MEDIA_TITLE_SP = BODY_SP
+        const val MEDIA_SUBTITLE_SP = LABEL_SP
+        const val MEDIA_STATUS_SP = FOOTNOTE_SP
+        const val MEDIA_ACTION_SP = 17f
     }
 
     object Focus {
