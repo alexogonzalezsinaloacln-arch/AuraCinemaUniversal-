@@ -35,6 +35,31 @@ class AppCatalogTest {
     }
 
     @Test
+    fun categoryFilterKeepsOnlyRequestedCategories() {
+        val apps = listOf(
+            app("netflix", "Netflix", "com.netflix.ninja"),
+            app("spotify", "Spotify", "com.spotify.tv.android"),
+            app("tool", "Tool", "org.example.tool")
+        )
+        val result = AppCatalogPolicy.filterAndSort(
+            apps, "", emptySet(), categories = setOf(AppCategory.STREAMING, AppCategory.VIDEO_PLAYER)
+        )
+        assertEquals(listOf("netflix"), result.map { it.id })
+    }
+
+    @Test
+    fun favoritesOnlyFilterExcludesNonFavoritesAndCombinesWithSearch() {
+        val apps = listOf(app("netflix", "Netflix"), app("prime", "Prime Video"))
+        val result = AppCatalogPolicy.filterAndSort(
+            apps, "video", setOf("prime"), favoritesOnly = true
+        )
+        assertEquals(listOf("prime"), result.map { it.id })
+        assertTrue(AppCatalogPolicy.filterAndSort(
+            apps, "", emptySet(), favoritesOnly = true
+        ).isEmpty())
+    }
+
+    @Test
     fun duplicateIdsAreRemoved() {
         val result = AppCatalogPolicy.filterAndSort(
             listOf(app("same", "First"), app("same", "Second")), "", emptySet())

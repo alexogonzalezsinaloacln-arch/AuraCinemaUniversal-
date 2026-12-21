@@ -55,11 +55,15 @@ object AppCatalogPolicy {
     fun filterAndSort(
         apps: List<AppDescriptor>,
         query: String,
-        favoriteIds: Set<String>
+        favoriteIds: Set<String>,
+        categories: Set<AppCategory>? = null,
+        favoritesOnly: Boolean = false
     ): List<AppDescriptor> {
         val normalizedQuery = query.trim()
         return apps.asSequence()
             .filter { normalizedQuery.isEmpty() || it.title.contains(normalizedQuery, ignoreCase = true) }
+            .filter { categories == null || it.category in categories }
+            .filter { !favoritesOnly || it.id in favoriteIds }
             .distinctBy { it.id }
             .sortedWith(
                 compareByDescending<AppDescriptor> { it.id in favoriteIds }

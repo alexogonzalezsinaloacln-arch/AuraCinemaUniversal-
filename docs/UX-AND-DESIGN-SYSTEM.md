@@ -47,3 +47,8 @@ Short transitions; honor reduced-motion preference. No continuous parallax on lo
 
 ## Responsive behavior
 Scale tokens across 720p, 1080p and 4K without linear asset-memory growth. Prefer vector icons, small type scale and reusable components. Verify overscan-safe margins and focus visibility on real TVs.
+
+
+## AURA HOME — catalog navigation increment
+
+The Android reference client exposes four remote-focusable catalog sections: All, Favorites, Cinema (streaming/video-player categories) and Music. Section selection composes with case-insensitive search and the existing favorite-first ordering. Favorites remain local to the device. Explicit linear D-pad links are assigned to the section controls. When the app list refreshes while one of its tiles has focus, the matching tile is restored when possible; changing a section leaves focus on the navigation control. This increment does not yet implement the shared global overlay host or claim hardware-validated remote behavior.

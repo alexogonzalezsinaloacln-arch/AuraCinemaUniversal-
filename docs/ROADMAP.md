@@ -64,9 +64,12 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [ ] Complete typography/spacing rollout, reduced-motion behavior and device accessibility review.
 
 ### 02 — AURA HOME
-- [ ] Hero area, favorites, navigation and responsive TV layout.
-- [ ] Global overlay host and focus restoration.
-- [ ] Persistent Now Playing surface using MEDIA contracts.
+- [x] Initial hero area, installed-app launcher, local favorites and compact Now Playing surface are present in the Android reference client.
+- [x] Add remote-focusable catalog navigation for All, Favorites, Cinema and Music, with real category/favorite filtering and combined search.
+- [x] Preserve catalog focus when the catalog itself is refreshed; navigation selection does not steal focus from the selected section.
+- [ ] Complete responsive TV layout and verify focus transitions on reference hardware.
+- [ ] Global overlay host, Back behavior and cross-module focus restoration.
+- [ ] Validate persistent Now Playing behavior across media-session changes and activity lifecycle on device.
 
 ### 03 — AURA APP CATALOG
 - [x] Platform-neutral app descriptor and Android discovery foundation.

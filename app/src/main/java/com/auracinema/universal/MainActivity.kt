@@ -41,6 +41,19 @@ class MainActivity : Activity() {
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
     private var nowPlayingWidget: NowPlayingWidget? = null
+    private var selectedHomeFilter: HomeFilter = HomeFilter.ALL
+    private val navigationItems = mutableMapOf<HomeFilter, TextView>()
+
+    private enum class HomeFilter(
+        val label: String,
+        val categories: Set<AppCategory>? = null,
+        val favoritesOnly: Boolean = false
+    ) {
+        ALL("TODAS"),
+        FAVORITES("FAVORITOS", favoritesOnly = true),
+        CINEMA("CINE", setOf(AppCategory.STREAMING, AppCategory.VIDEO_PLAYER)),
+        MUSIC("MÚSICA", setOf(AppCategory.MUSIC))
+    }
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -152,6 +165,9 @@ class MainActivity : Activity() {
         }
         root.addView(searchInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(10f) })
+        root.addView(buildCatalogNavigation(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8f) })
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
@@ -240,6 +256,65 @@ class MainActivity : Activity() {
         return selector
     }
 
+    private fun buildCatalogNavigation(): View {
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            contentDescription = "Secciones del catálogo de aplicaciones"
+        }
+        val buttons = mutableListOf<View>()
+        HomeFilter.values().forEach { filter ->
+            val button = TextView(this).apply {
+                text = filter.label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                isFocusable = true
+                isClickable = true
+                setPadding(dp(14), 0, dp(14), 0)
+                contentDescription = "Mostrar ${filter.label.lowercase()}"
+                setOnFocusChangeListener { view, _ -> styleNavigationItem(view as TextView, filter) }
+                setOnClickListener {
+                    selectedHomeFilter = filter
+                    updateCatalogNavigation()
+                    renderApps()
+                }
+            }
+            navigationItems[filter] = button
+            buttons.add(button)
+            navigation.addView(button, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
+            ).apply { marginEnd = dp(8) })
+            styleNavigationItem(button, filter)
+        }
+        AuraDpadNavigation.connectLinear(buttons)
+        return navigation
+    }
+
+    private fun styleNavigationItem(view: TextView, filter: HomeFilter) {
+        val selected = filter == selectedHomeFilter
+        val focused = view.hasFocus()
+        val emphasized = selected || focused
+        view.setTextColor(if (emphasized) themePalette.gold else muted)
+        view.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        view.background = rounded(
+            if (emphasized) themePalette.surfaceFocused else surface,
+            dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
+        ).apply {
+            setStroke(
+                dp(if (emphasized) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                if (emphasized) themePalette.focusOutline else themePalette.borderSubtle
+            )
+        }
+        val scale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
+        view.animate().scaleX(scale).scaleY(scale)
+            .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+    }
+
+    private fun updateCatalogNavigation() {
+        navigationItems.forEach { (filter, view) -> styleNavigationItem(view, filter) }
+    }
+
     private fun refreshApps() {
         cachedApps = discoverApps()
         renderApps()
@@ -248,11 +323,14 @@ class MainActivity : Activity() {
     private fun renderApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
+        val restoreCatalogFocus = container.hasFocus()
         val appsById = cachedApps.associateBy { it.descriptor.id }
         val apps = AppCatalogPolicy.filterAndSort(
             apps = cachedApps.map { it.descriptor },
             query = searchQuery,
-            favoriteIds = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())?.toSet().orEmpty()
+            favoriteIds = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())?.toSet().orEmpty(),
+            categories = selectedHomeFilter.categories,
+            favoritesOnly = selectedHomeFilter.favoritesOnly
         ).mapNotNull { appsById[it.id] }
         val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
             ?.toSet().orEmpty()
@@ -325,7 +403,9 @@ class MainActivity : Activity() {
         AuraDpadNavigation.connectGrid(appTiles, columns = 4, upBoundaryId = searchInput?.id)
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
+        if (restoreCatalogFocus || (searchInput?.hasFocus() != true && window.decorView.findFocus() == null)) {
+            focusTarget?.requestFocus()
+        }
     }
 
     private fun discoverApps(): List<AppEntry> {
