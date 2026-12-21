@@ -105,7 +105,6 @@ object AppCatalogPolicy {
     }
 }
 
-
 /** Stable, local-only user category overrides for installed app IDs. */
 object AppCategoryOverrides {
     private const val SEPARATOR = "\t"
