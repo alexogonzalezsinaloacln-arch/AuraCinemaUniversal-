@@ -76,7 +76,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Reuse package ID and visible app label to classify known media apps without guessing unknown apps.
 - [x] Correct Poweramp classification to Music and add SmartTube video-player classification.
 - [x] Add regression coverage for known packages, label fallback and unknown-app safety.
-- [ ] Complete user-editable categories and full catalog UI.
+- [x] Add local, persistent per-app category overrides with reset-to-automatic behavior and D-pad accessible option dialogs.
+- [ ] Complete the broader two-tab catalog UI (Installed / Discover) and full catalog presentation.
 - [ ] Verify package IDs for user-reported apps (including Tizen Cobalto) from actual device inventory; unknown IDs remain Other until confirmed.
 - [ ] Official-store discovery and safe launch/install handoffs.
 
