@@ -1,5 +1,7 @@
 package com.auracinema.universal.core.cinema
 
+import java.net.URI
+
 /**
  * Provider-neutral cinema metadata contracts.
  *
@@ -10,6 +12,14 @@ enum class CinemaContentKind { MOVIE, SERIES }
 enum class CinemaAvailability { AVAILABLE, UPCOMING, UNAVAILABLE, UNKNOWN }
 enum class ArtworkKind { POSTER, BACKDROP, LOGO }
 
+private fun isValidHttpsUrl(value: String): Boolean = runCatching {
+    val uri = URI(value)
+    uri.scheme.equals("https", ignoreCase = true) &&
+        !uri.host.isNullOrBlank() &&
+        uri.userInfo == null &&
+        (uri.port == -1 || uri.port in 1..65535)
+}.getOrDefault(false)
+
 data class CinemaProvider(
     val id: String,
     val displayName: String,
@@ -18,8 +28,8 @@ data class CinemaProvider(
     init {
         require(id.isNotBlank()) { "Provider id must not be blank." }
         require(displayName.isNotBlank()) { "Provider display name must not be blank." }
-        require(websiteUrl == null || websiteUrl.startsWith("https://")) {
-            "Provider website must use HTTPS."
+        require(websiteUrl == null || isValidHttpsUrl(websiteUrl)) {
+            "Provider website must be a valid HTTPS URL with a host."
         }
     }
 }
@@ -31,7 +41,7 @@ data class CinemaArtwork(
     val height: Int? = null
 ) {
     init {
-        require(uri.startsWith("https://")) { "Artwork URI must use HTTPS." }
+        require(isValidHttpsUrl(uri)) { "Artwork URI must be a valid HTTPS URL with a host." }
         require(width == null || width > 0) { "Artwork width must be positive." }
         require(height == null || height > 0) { "Artwork height must be positive." }
     }
@@ -106,8 +116,8 @@ data class CinemaContent(
         require(kind == CinemaContentKind.SERIES || seasons.isEmpty()) {
             "Movies cannot contain seasons."
         }
-        require(deepLink == null || deepLink.startsWith("https://")) {
-            "Provider deep links must use HTTPS."
+        require(deepLink == null || isValidHttpsUrl(deepLink)) {
+            "Provider deep links must be valid HTTPS URLs with a host."
         }
     }
 }
@@ -155,8 +165,7 @@ object CinemaCatalogPolicy {
         request: CinemaSearchRequest
     ): CinemaCatalogPage {
         val query = request.query.trim()
-        val filtered = source.asSequence()
-            .distinctBy { it.providerId to it.id }
+        val ordered = source.asSequence()
             .filter { content ->
                 query.isEmpty() ||
                     content.title.contains(query, ignoreCase = true) ||
@@ -174,16 +183,19 @@ object CinemaCatalogPolicy {
             .sortedWith(compareBy<CinemaContent> { it.title.lowercase() }
                 .thenBy { it.providerId }
                 .thenBy { it.id })
+            // Sort before de-duplication so duplicate IDs with different metadata
+            // resolve to the same record regardless of provider response order.
+            .distinctBy { it.providerId to it.id }
             .toList()
 
         val start = (request.pageIndex.toLong() * request.pageSize)
-            .coerceAtMost(filtered.size.toLong()).toInt()
-        val end = (start + request.pageSize).coerceAtMost(filtered.size)
+            .coerceAtMost(ordered.size.toLong()).toInt()
+        val end = (start + request.pageSize).coerceAtMost(ordered.size)
         return CinemaCatalogPage(
-            items = filtered.subList(start, end),
+            items = ordered.subList(start, end),
             pageIndex = request.pageIndex,
             pageSize = request.pageSize,
-            totalItems = filtered.size
+            totalItems = ordered.size
         )
     }
 }
