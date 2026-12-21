@@ -78,35 +78,35 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(this@MainActivity.background)
-            setPadding(dp(42), dp(24), dp(42), dp(20))
+            setPadding(dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP), dp(AuraDesignTokens.Spacing.LG_DP), dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP), dp(20f))
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(label("AURA", 25f, gold, true))
-        header.addView(label(" CINEMA", 25f, foreground, true))
+        header.addView(label("AURA", AuraDesignTokens.Typography.BRAND_SP, gold, true))
+        header.addView(label(" CINEMA", AuraDesignTokens.Typography.BRAND_SP, foreground, true))
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        header.addView(label("UNIVERSAL  •  ${BuildConfig.VERSION_NAME}", 12f, gold, true))
+        header.addView(label("UNIVERSAL  •  ${BuildConfig.VERSION_NAME}", AuraDesignTokens.Typography.LABEL_SP + 1f, gold, true))
         root.addView(header)
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(28), dp(18), dp(28), dp(18))
-            setBackground(rounded(Color.rgb(18, 19, 22), dp(12)))
+            setBackground(rounded(AuraDesignTokens.Colors.SURFACE_HERO, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)))
         }
-        hero.addView(label("EXPERIENCIA DE ENTRETENIMIENTO", 12f, gold, true))
-        hero.addView(label("Tu cine. Tu música. Tu espacio.", 27f, foreground, true).apply {
+        hero.addView(label("EXPERIENCIA DE ENTRETENIMIENTO", AuraDesignTokens.Typography.LABEL_SP, gold, true))
+        hero.addView(label("Tu cine. Tu música. Tu espacio.", AuraDesignTokens.Typography.TITLE_SP, foreground, true).apply {
             setPadding(0, dp(10), 0, dp(6))
         })
         hero.addView(label("Una plataforma abierta, modular y diseñada para tu pantalla.",
-            14f, muted, false))
+            AuraDesignTokens.Typography.BODY_SP, muted, false))
         root.addView(hero, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(142)).apply { topMargin = dp(22) })
 
-        root.addView(label("TUS APLICACIONES", 15f, gold, true).apply {
+        root.addView(label("TUS APLICACIONES", AuraDesignTokens.Typography.SUBTITLE_SP, gold, true).apply {
             setPadding(0, dp(20), 0, dp(4))
         })
         root.addView(label("Mantén pulsado OK sobre una aplicación para añadirla o quitarla de favoritos.",
@@ -119,7 +119,7 @@ class MainActivity : Activity() {
             textSize = 15f
             setSingleLine(true)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setPadding(dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP))
             background = rounded(surface, dp(8)).apply {
                 setStroke(dp(1), Color.rgb(58, 60, 64))
             }
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
             })
         }
         root.addView(searchInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { bottomMargin = dp(10) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(10f) })
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
