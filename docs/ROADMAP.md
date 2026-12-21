@@ -104,7 +104,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add JVM regression tests for disconnected routes, PCM boundaries, scope isolation and invalid capability reports.
 - [ ] Implement Android public-API capability adapter.
 - [ ] Integrate the AudioTrack route inspector after review and CI (implementation is in PR review).
-- [ ] Implement app-session EQ/preamp/limiter only where supported, with lifecycle-safe release.
+- [ ] Integrate the opt-in Android Equalizer session wrapper after CI review.
+- [ ] Implement preamp/limiter only where supported, with lifecycle-safe release.
 - [ ] Measure Bluetooth, AUX, USB and HDMI routes on supported hardware; validate codec and passthrough claims.
 
 ### 07–15
