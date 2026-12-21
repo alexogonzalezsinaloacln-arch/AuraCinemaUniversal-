@@ -10,9 +10,16 @@ import android.content.SharedPreferences
 class AuraSettings(context: Context) {
     private val preferences: SharedPreferences =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val storedSchemaVersion = preferences.getInt(KEY_SCHEMA_VERSION, 0)
+
+    /**
+     * Older app versions must not write settings created by a newer schema.
+     * Reads remain available with this version's known defaults.
+     */
+    val isReadOnlyForFutureSchema: Boolean = storedSchemaVersion > SCHEMA_VERSION
 
     init {
-        val storedVersion = preferences.getInt(KEY_SCHEMA_VERSION, 0)
+        val storedVersion = storedSchemaVersion
         val migrationTarget = AuraSettingsSchemaMigration.targetVersion(
             storedVersion = storedVersion,
             currentVersion = SCHEMA_VERSION
@@ -27,6 +34,7 @@ class AuraSettings(context: Context) {
     var themeId: String
         get() = preferences.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
         set(value) {
+            checkWritable()
             require(value.matches(Regex("[a-z][a-z0-9_.-]*")))
             preferences.edit().putString(KEY_THEME, value).apply()
         }
@@ -34,12 +42,14 @@ class AuraSettings(context: Context) {
     var reduceMotion: Boolean
         get() = preferences.getBoolean(KEY_REDUCE_MOTION, false)
         set(value) {
+            checkWritable()
             preferences.edit().putBoolean(KEY_REDUCE_MOTION, value).apply()
         }
 
     var animationsEnabled: Boolean
         get() = preferences.getBoolean(KEY_ANIMATIONS, true)
         set(value) {
+            checkWritable()
             preferences.edit().putBoolean(KEY_ANIMATIONS, value).apply()
         }
 
@@ -48,6 +58,7 @@ class AuraSettings(context: Context) {
         get() = preferences.getInt(KEY_ONBOARDING_COMPLETED_VERSION, 0) < CURRENT_ONBOARDING_VERSION
 
     fun completeOnboarding() {
+        checkWritable()
         preferences.edit()
             .putInt(KEY_ONBOARDING_COMPLETED_VERSION, CURRENT_ONBOARDING_VERSION)
             .apply()
@@ -56,8 +67,15 @@ class AuraSettings(context: Context) {
     var screensaverEnabled: Boolean
         get() = preferences.getBoolean(KEY_SCREENSAVER, true)
         set(value) {
+            checkWritable()
             preferences.edit().putBoolean(KEY_SCREENSAVER, value).apply()
         }
+
+    private fun checkWritable() {
+        check(!isReadOnlyForFutureSchema) {
+            "Settings are read-only because they were created by a newer AURA schema."
+        }
+    }
 
     companion object {
         const val SCHEMA_VERSION = 1
