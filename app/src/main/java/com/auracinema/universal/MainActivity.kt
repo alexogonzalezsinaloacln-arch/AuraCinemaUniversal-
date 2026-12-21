@@ -68,7 +68,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(28), dp(18), dp(28), dp(18))
-            background = rounded(Color.rgb(18, 19, 22), dp(12))
+            setBackground(rounded(Color.rgb(18, 19, 22), dp(12)))
         }
         hero.addView(label("EXPERIENCIA DE ENTRETENIMIENTO", 12f, gold, true))
         hero.addView(label("Tu cine. Tu música. Tu espacio.", 27f, foreground, true).apply {
