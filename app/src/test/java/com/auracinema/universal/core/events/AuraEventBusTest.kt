@@ -16,6 +16,23 @@ class AuraEventBusTest {
         assertEquals(0, bus.subscriberCount)
     }
 
+    @Test fun duplicateListenerSubscriptionsCloseIndependently() {
+        val bus = AuraEventBus()
+        var received = 0
+        val listener = AuraEventBus.Listener { received++ }
+        val first = bus.subscribe(listener)
+        val second = bus.subscribe(listener)
+
+        first.close()
+        bus.publish(AuraEventBus.Event("core.ready"))
+
+        assertEquals(1, received)
+        assertEquals(1, bus.subscriberCount)
+
+        second.close()
+        assertEquals(0, bus.subscriberCount)
+    }
+
     @Test fun failingSubscriberDoesNotBlockOtherSubscribers() {
         val bus = AuraEventBus()
         var healthySubscriberCalls = 0
