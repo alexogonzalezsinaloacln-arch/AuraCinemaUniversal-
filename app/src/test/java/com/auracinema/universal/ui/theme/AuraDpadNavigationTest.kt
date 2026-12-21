@@ -82,6 +82,47 @@ class AuraDpadNavigationTest {
         assertEquals(search.id, themes.last().nextFocusDownId)
     }
 
+    @Test
+    fun homeNavigationContinuesFromApplicationGridIntoMediaControls() {
+        val context = RuntimeEnvironment.getApplication()
+        val search = View(context)
+        val apps = List(5) { View(context) }
+        val media = List(3) { View(context) }
+
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = emptyList(),
+            searchField = search,
+            appTiles = apps,
+            columns = 4,
+            bottomControls = media
+        )
+
+        assertEquals(apps.first().id, search.nextFocusDownId)
+        assertEquals(media.first().id, apps.last().nextFocusDownId)
+        assertEquals(apps.last().id, media.first().nextFocusUpId)
+        assertEquals(media[1].id, media[0].nextFocusRightId)
+        assertEquals(View.NO_ID, media.last().nextFocusRightId)
+        assertTrueAllHaveIds(listOf(search) + apps + media)
+    }
+
+    @Test
+    fun emptyApplicationResultsConnectSearchDirectlyToMediaControls() {
+        val context = RuntimeEnvironment.getApplication()
+        val search = View(context)
+        val media = List(2) { View(context) }
+
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = emptyList(),
+            searchField = search,
+            appTiles = emptyList(),
+            columns = 4,
+            bottomControls = media
+        )
+
+        assertEquals(media.first().id, search.nextFocusDownId)
+        assertEquals(search.id, media.first().nextFocusUpId)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun gridRejectsZeroColumns() {
         AuraDpadNavigation.connectGrid(emptyList(), columns = 0)
