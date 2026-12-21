@@ -174,18 +174,38 @@ class MainActivity : Activity() {
         container.removeAllViews()
 
         if (isDiscoverMode) {
-            val categories = listOf(
-                "Streaming" to "Películas, series y televisión",
-                "Música" to "Reproductores y servicios de audio",
-                "Reproductores" to "Reproductores de vídeo y formatos locales",
-                "Smart Home" to "Control de hogar y dispositivos conectados",
-                "Juegos" to "Juegos compatibles con Android TV",
-                "Herramientas" to "Utilidades y aplicaciones para tu pantalla"
+            val categories = filterDiscoverCategories(
+                DISCOVER_CATEGORIES,
+                searchQuery
             )
-            categories.forEach { (title, description) ->
-                container.addView(homeScreen.createDiscoverCategoryCard(title, description), LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) })
+            if (categories.isEmpty()) {
+                val emptyState = homeScreen.createEmptyCatalogState(
+                    if (searchQuery.isBlank()) "No hay categorías disponibles."
+                    else "No hay categorías que coincidan con «$searchQuery»."
+                )
+                container.addView(emptyState)
+                if (restoreCatalogFocus ||
+                    (!homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)
+                ) {
+                    emptyState.requestFocus()
+                }
+                return
+            }
+            categories.forEach { category ->
+                container.addView(
+                    homeScreen.createDiscoverCategoryCard(category.title, category.description),
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(8) }
+                )
+            }
+            val categoryCards = (0 until container.childCount).map { container.getChildAt(it) }
+            AuraDpadNavigation.connectLinear(categoryCards, upBoundaryId = homeScreen.searchInput.id)
+            if (restoreCatalogFocus ||
+                (!homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)
+            ) {
+                categoryCards.firstOrNull()?.requestFocus()
             }
             return
         }
@@ -408,9 +428,32 @@ class MainActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val DISCOVER_CATEGORIES = listOf(
+            DiscoverCategory("Streaming", "Películas, series y televisión"),
+            DiscoverCategory("Música", "Reproductores y servicios de audio"),
+            DiscoverCategory("Reproductores", "Reproductores de vídeo y formatos locales"),
+            DiscoverCategory("Smart Home", "Control de hogar y dispositivos conectados"),
+            DiscoverCategory("Juegos", "Juegos compatibles con Android TV"),
+            DiscoverCategory("Herramientas", "Utilidades y aplicaciones para tu pantalla")
+        )
+
         private const val KEY_FAVORITES = "favorite_components"
         private const val KEY_CATEGORY_OVERRIDES = "category_overrides"
         private const val THEME_PREFERENCES = "aura_theme_preferences"
         private const val KEY_SELECTED_THEME = "selected_theme"
+    }
+}
+
+internal data class DiscoverCategory(val title: String, val description: String)
+
+internal fun filterDiscoverCategories(
+    categories: List<DiscoverCategory>,
+    query: String
+): List<DiscoverCategory> {
+    val normalizedQuery = query.trim()
+    if (normalizedQuery.isEmpty()) return categories
+    return categories.filter { category ->
+        category.title.contains(normalizedQuery, ignoreCase = true) ||
+            category.description.contains(normalizedQuery, ignoreCase = true)
     }
 }
