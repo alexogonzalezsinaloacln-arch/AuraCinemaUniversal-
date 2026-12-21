@@ -1,6 +1,7 @@
 package com.auracinema.universal.core.events
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AuraEventBusTest {
@@ -27,7 +28,7 @@ class AuraEventBusTest {
     @Test fun eventRejectsBlankNamesAndInvalidVersions() {
         val blankName = runCatching { AuraEventBus.Event(" ") }.exceptionOrNull()
         val invalidVersion = runCatching { AuraEventBus.Event("core.ready", version = 0) }.exceptionOrNull()
-        assertEquals(IllegalArgumentException::class, blankName?.javaClass)
-        assertEquals(IllegalArgumentException::class, invalidVersion?.javaClass)
+        assertTrue(blankName is IllegalArgumentException)
+        assertTrue(invalidVersion is IllegalArgumentException)
     }
 }
