@@ -56,4 +56,94 @@ class CapabilityReportTest {
 
         assertFalse(report.available)
     }
+
+    @Test
+    fun sourceLengthAcceptsMaximumAndRejectsOverflow() {
+        val accepted = validReport(source = "s".repeat(CapabilityReport.MAX_SOURCE_LENGTH))
+        assertEquals(CapabilityReport.MAX_SOURCE_LENGTH, accepted.source.length)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            validReport(source = "s".repeat(CapabilityReport.MAX_SOURCE_LENGTH + 1))
+        }
+    }
+
+    @Test
+    fun sourceMustNotBeBlank() {
+        assertThrows(IllegalArgumentException::class.java) {
+            validReport(source = "   ")
+        }
+    }
+
+    @Test
+    fun constraintCountAcceptsMaximumAndRejectsOverflow() {
+        validReport(
+            constraints = List(CapabilityReport.MAX_CONSTRAINTS) { "constraint-$it" }
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            validReport(
+                constraints = List(CapabilityReport.MAX_CONSTRAINTS + 1) { "constraint-$it" }
+            )
+        }
+    }
+
+    @Test
+    fun constraintLengthAcceptsMaximumAndRejectsOverflow() {
+        val accepted = validReport(
+            constraints = listOf("c".repeat(CapabilityReport.MAX_CONSTRAINT_LENGTH))
+        )
+        assertEquals(
+            CapabilityReport.MAX_CONSTRAINT_LENGTH,
+            accepted.constraints.single().length
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            validReport(
+                constraints = listOf("c".repeat(CapabilityReport.MAX_CONSTRAINT_LENGTH + 1))
+            )
+        }
+    }
+
+    @Test
+    fun constraintsMustNotBeBlank() {
+        assertThrows(IllegalArgumentException::class.java) {
+            validReport(constraints = listOf("  "))
+        }
+    }
+
+    @Test
+    fun unavailableReasonLengthAcceptsMaximumAndRejectsOverflow() {
+        val accepted = unavailableReport(
+            reason = "r".repeat(CapabilityReport.MAX_REASON_LENGTH)
+        )
+        assertEquals(
+            CapabilityReport.MAX_REASON_LENGTH,
+            accepted.reasonUnavailable?.length
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            unavailableReport(
+                reason = "r".repeat(CapabilityReport.MAX_REASON_LENGTH + 1)
+            )
+        }
+    }
+
+    private fun validReport(
+        source: String = "test source",
+        constraints: List<String> = emptyList()
+    ) = CapabilityReport(
+        id = CapabilityId.AUDIO_EFFECTS,
+        available = true,
+        evidence = CapabilityEvidence.EXPERIMENTALLY_VERIFIED,
+        source = source,
+        constraints = constraints
+    )
+
+    private fun unavailableReport(reason: String) = CapabilityReport(
+        id = CapabilityId.AUDIO_EFFECTS,
+        available = false,
+        evidence = CapabilityEvidence.UNKNOWN,
+        source = "test source",
+        reasonUnavailable = reason
+    )
 }
