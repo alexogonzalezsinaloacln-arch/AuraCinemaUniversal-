@@ -20,17 +20,18 @@ import com.auracinema.universal.core.catalog.AppCatalogPolicy
 import com.auracinema.universal.core.catalog.AppCategoryClassifier
 import com.auracinema.universal.core.catalog.AppDescriptor
 import com.auracinema.universal.media.NowPlayingWidget
+import com.auracinema.universal.ui.theme.AuraDesignTokens
 
 /**
  * Lightweight Android TV launcher foundation.
  * The original system launcher and system components remain untouched.
  */
 class MainActivity : Activity() {
-    private val gold = Color.rgb(201, 169, 110)
-    private val background = Color.rgb(8, 9, 11)
-    private val surface = Color.rgb(25, 27, 31)
-    private val foreground = Color.rgb(244, 240, 231)
-    private val muted = Color.rgb(164, 164, 164)
+    private val gold = AuraDesignTokens.Colors.GOLD
+    private val background = AuraDesignTokens.Colors.BACKGROUND
+    private val surface = AuraDesignTokens.Colors.SURFACE
+    private val foreground = AuraDesignTokens.Colors.TEXT_PRIMARY
+    private val muted = AuraDesignTokens.Colors.TEXT_SECONDARY
     private var cachedApps: List<AppEntry> = emptyList()
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
