@@ -81,10 +81,12 @@ class AuraPlayerActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_OPEN_AUDIO || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
-        val readGrant = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (readGrant != 0) {
+        if ((data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0) {
             try {
-                contentResolver.takePersistableUriPermission(uri, readGrant)
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             } catch (_: SecurityException) {
                 // Some document providers grant a temporary read-only URI.
             } catch (_: UnsupportedOperationException) {
