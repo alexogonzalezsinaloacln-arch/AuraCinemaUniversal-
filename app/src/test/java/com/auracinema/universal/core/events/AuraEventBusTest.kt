@@ -48,4 +48,33 @@ class AuraEventBusTest {
         assertTrue(blankName is IllegalArgumentException)
         assertTrue(invalidVersion is IllegalArgumentException)
     }
+
+    @Test fun eventRejectsOversizedNamesAndPayloads() {
+        val longName = runCatching {
+            AuraEventBus.Event("x".repeat(AuraEventBus.Event.MAX_EVENT_NAME_LENGTH + 1))
+        }.exceptionOrNull()
+        val tooManyEntries = runCatching {
+            AuraEventBus.Event("core.ready", payload = (0 until 33).associate { "k$it" to "v" })
+        }.exceptionOrNull()
+        val longValue = runCatching {
+            AuraEventBus.Event("core.ready", payload = mapOf("data" to "x".repeat(1_025)))
+        }.exceptionOrNull()
+
+        assertTrue(longName is IllegalArgumentException)
+        assertTrue(tooManyEntries is IllegalArgumentException)
+        assertTrue(longValue is IllegalArgumentException)
+    }
+
+    @Test fun eventPayloadIsDefensivelyCopiedAndReadOnly() {
+        val source = mutableMapOf("state" to "ready")
+        val event = AuraEventBus.Event("core.ready", payload = source)
+        source["state"] = "changed"
+
+        assertEquals("ready", event.payload["state"])
+        val mutation = runCatching {
+            (event.payload as MutableMap<String, String>)["state"] = "tampered"
+        }.exceptionOrNull()
+        assertTrue(mutation is UnsupportedOperationException)
+        assertEquals("ready", event.payload["state"])
+    }
 }
