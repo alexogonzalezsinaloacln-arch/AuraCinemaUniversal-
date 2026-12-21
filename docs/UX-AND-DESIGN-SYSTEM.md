@@ -1,0 +1,43 @@
+# AURA CINEMA — UX and Design System
+
+Status: Product/interaction specification v1.0.
+
+## Experience principles
+- TV-first 10-foot interface; D-pad and voice/text alternatives.
+- Cinema Gold default: deep black, champagne gold, graphite. Themes and wallpapers remain configurable.
+- Clear hierarchy, readable typography, large focus targets, restrained motion.
+- Every screen has visible focus, predictable Back behavior, and loading/empty/error states.
+- Content imagery is optional and never blocks navigation.
+- Avoid clutter, auto-playing previews, intrusive promotions and proprietary launcher ads.
+
+## Global shell
+Navigation: Inicio, Aplicaciones, Cine, Música, Ambiente, Audio, Dispositivos, Comunidad, Ajustes. Show time and concise system status only when available. Unavailable modules are hidden or disabled with an explanation according to user preference.
+
+## HOME composition
+- Hero: user-selected wallpaper or licensed/provider artwork; never require network imagery.
+- Continue/Now Playing: only with a valid exposed media session.
+- Favorites row: pinned launchable apps.
+- Apps row: recent/installed launchable apps.
+- Quick actions: search, audio route, ambient mode, native settings.
+- Optional weather only with consent and configured provider.
+- Downscale/cache artwork to display size; never decode full-resolution originals unnecessarily.
+
+## App Catalog
+Two distinct tabs: Instaladas (only discovered packages/activities) and Descubrir (sourced entries with publisher, official link, platform availability and verification date). Filters: Streaming, Música, Reproductores, Smart Home, Juegos, Herramientas, Otros. Search is local-first; debounce and cancel stale network requests.
+
+## Module screen template
+Title/status, primary action, capability/connection state, settings, diagnostics and concise limitation explanation. Advanced controls are grouped and hidden when unsupported.
+
+## Remote and accessibility
+- Comfortable focus targets; focus uses outline and contrast.
+- No hover-only actions.
+- Deterministic D-pad traversal.
+- Back closes overlays before leaving a screen.
+- Restore focus after returning from native settings/apps where possible.
+- Voice enhances; it is never required.
+
+## Motion and media
+Short transitions; honor reduced-motion preference. No continuous parallax on low-memory devices. Pause animations, image rotation, network refresh and visualizers when not visible. Background visualizers require an explicitly active user mode.
+
+## Responsive behavior
+Scale tokens across 720p, 1080p and 4K without linear asset-memory growth. Prefer vector icons, small type scale and reusable components. Verify overscan-safe margins and focus visibility on real TVs.
