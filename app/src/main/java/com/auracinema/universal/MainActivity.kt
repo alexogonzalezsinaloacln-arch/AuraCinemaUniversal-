@@ -169,11 +169,13 @@ class MainActivity : Activity() {
         if (apps.isEmpty()) {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
-            container.addView(TextView(this).apply {
-                text = message
-                textSize = 14f
-                setTextColor(muted)
-            })
+            val emptyState = homeScreen.createEmptyCatalogState(message)
+            container.addView(emptyState)
+            if (restoreCatalogFocus ||
+                (!homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)
+            ) {
+                emptyState.requestFocus()
+            }
             return
         }
 

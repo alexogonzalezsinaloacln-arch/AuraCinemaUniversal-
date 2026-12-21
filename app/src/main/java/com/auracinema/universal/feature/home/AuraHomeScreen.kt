@@ -128,6 +128,38 @@ class AuraHomeScreen(
         return root
     }
 
+    /**
+     * Focusable empty state keeps the catalog reachable with a TV remote when
+     * a search or section filter returns no installed applications.
+     */
+    fun createEmptyCatalogState(message: String): TextView = TextView(activity).apply {
+        id = View.generateViewId()
+        text = message
+        textSize = 14f
+        setTextColor(palette.textSecondary)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        minHeight = dp(88)
+        isFocusable = true
+        isFocusableInTouchMode = true
+        contentDescription = message
+        background = rounded(palette.surface, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)).apply {
+            setStroke(dp(1), palette.borderSubtle)
+        }
+        nextFocusUpId = searchInput.id
+        setOnFocusChangeListener { view, focused ->
+            view.background = rounded(
+                if (focused) palette.surfaceFocused else palette.surface,
+                dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)
+            ).apply {
+                setStroke(
+                    dp(if (focused) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                    if (focused) palette.focusOutline else palette.borderSubtle
+                )
+            }
+        }
+    }
+
     fun updateNavigation() {
         navigationItems.forEach { (filter, view) -> styleNavigationItem(view, filter) }
     }

@@ -41,6 +41,27 @@ class AuraHomeScreenTest {
     }
 
     @Test
+    fun emptyCatalogStateRemainsFocusableAndReturnsUpToSearch() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val screen = AuraHomeScreen(
+            activity = activity,
+            palette = AuraThemes.CINEMA_GOLD,
+            selectedFilter = { HomeFilter.ALL },
+            onSearchChanged = {},
+            onFilterSelected = {},
+            onThemeSelected = {}
+        )
+
+        screen.build()
+        val emptyState = screen.createEmptyCatalogState("No hay aplicaciones disponibles")
+
+        assertTrue(emptyState.isFocusable)
+        assertEquals(screen.searchInput.id, emptyState.nextFocusUpId)
+        assertEquals("No hay aplicaciones disponibles", emptyState.text)
+        assertNotNull(emptyState.background)
+    }
+
+    @Test
     fun navigationContainsAllHomeSectionsAndIsRemoteFocusable() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val screen = AuraHomeScreen(
