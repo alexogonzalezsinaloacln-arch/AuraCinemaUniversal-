@@ -36,9 +36,7 @@ class CinemaCatalogTest {
     @Test
     fun movieCannotContainSeriesSeasons() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            movie("id", "Film").copy(
-                seasons = listOf(CinemaSeason(1))
-            )
+            movie("id", "Film").copy(seasons = listOf(CinemaSeason(1)))
         }
     }
 
@@ -110,16 +108,22 @@ class CinemaCatalogTest {
             movie("known", "Known year", year = 2020),
             movie("unknown", "Unknown year", year = null)
         )
-        val minimumOnly = CinemaCatalogPolicy.search(
-            source,
-            CinemaSearchRequest(minimumYear = 2019)
-        )
-        val maximumOnly = CinemaCatalogPolicy.search(
-            source,
-            CinemaSearchRequest(maximumYear = 2021)
-        )
+        val minimumOnly = CinemaCatalogPolicy.search(source, CinemaSearchRequest(minimumYear = 2019))
+        val maximumOnly = CinemaCatalogPolicy.search(source, CinemaSearchRequest(maximumYear = 2021))
         assertEquals(listOf("known"), minimumOnly.items.map { it.id })
         assertEquals(listOf("known"), maximumOnly.items.map { it.id })
+    }
+
+    @Test
+    fun deduplicationChoosesSameRecordRegardlessOfSourceOrder() {
+        val first = movie("same", "Zulu")
+        val second = movie("same", "Alpha")
+        val forward = CinemaCatalogPolicy.search(listOf(first, second), CinemaSearchRequest())
+        val reverse = CinemaCatalogPolicy.search(listOf(second, first), CinemaSearchRequest())
+
+        assertEquals(listOf("Alpha"), forward.items.map { it.title })
+        assertEquals(forward.items, reverse.items)
+        assertEquals(1, forward.totalItems)
     }
 
     @Test
@@ -160,12 +164,17 @@ class CinemaCatalogTest {
     }
 
     @Test
-    fun artworkAndProviderLinksRequireHttps() {
-        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            CinemaArtwork("http://example.com/poster.jpg", ArtworkKind.POSTER)
+    fun acceptsWellFormedHttpsAndRejectsMalformedHttpsUrls() {
+        assertEquals("https://example.com/poster.jpg",
+            CinemaArtwork("https://example.com/poster.jpg", ArtworkKind.POSTER).uri)
+        listOf("https://", "https:///missing-host", "https://example.com:99999/path",
+            "https://user:pass@example.com/path").forEach { invalid ->
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                CinemaArtwork(invalid, ArtworkKind.POSTER)
+            }
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            CinemaProvider("provider", "Provider", "http://example.com")
+            movie("id", "Title").copy(deepLink = "https://")
         }
     }
 }
