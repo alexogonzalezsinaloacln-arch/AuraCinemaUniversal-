@@ -14,7 +14,7 @@ class AndroidAudioFocusPort(context: Context) : AuraAudioFocusPort {
     private val audioManager = context.applicationContext
         .getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    private var callback: ((AuraAudioFocusChange) -> Unit)? = null
+    @Volatile private var callback: ((AuraAudioFocusChange) -> Unit)? = null
     private var focusRequest: AudioFocusRequest? = null
     private var requestGranted = false
 
