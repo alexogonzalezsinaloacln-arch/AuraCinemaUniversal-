@@ -34,8 +34,10 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add module lifecycle and failure-isolation unit tests.
 - [x] Add bounded in-memory structured diagnostics with input validation and unit tests.
 - [x] Add a non-destructive settings schema marker and pure migration-policy unit tests.
-- [ ] Add Android-backed settings persistence/defaults tests.
-- [ ] Add startup/resource measurements.
+- [x] Add Android-backed settings persistence, defaults, onboarding and future-schema tests with Robolectric.
+- [x] Test application-scoped CORE initialization and concurrent singleton access with Robolectric.
+- [x] Defensively copy capability reports and expose immutable registry snapshots.
+- [ ] Add startup, memory, CPU and navigation measurements on reference hardware.
 - [x] Define versioned first-run onboarding state in CORE settings.
 - [ ] Implement and validate the cinematic welcome UI after CORE is stable.
 - [ ] Verify CORE initialization and behavior on Android TV reference hardware.

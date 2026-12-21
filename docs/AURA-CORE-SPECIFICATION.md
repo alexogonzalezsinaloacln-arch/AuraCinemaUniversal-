@@ -12,7 +12,7 @@ AURA CORE is the small, stable composition root shared by all feature modules. I
 2. Module registry: register modules once, validate IDs and dependencies, activate only on demand, suspend inactive modules and release subscriptions/resources.
 3. Event bus: typed/versioned event names, bounded payloads, subscriber disposal and isolation so one optional module cannot crash others.
 4. Settings: versioned namespaced preferences, safe defaults, asynchronous writes and explicit migration path. The current v0-to-v1 transition preserves existing keys and records a schema marker; newer stored schemas are never downgraded.
-5. Capability registry: report OS/vendor/experiment evidence separately; unknown means unavailable, never guess.
+5. Capability registry: report OS/vendor/experiment evidence separately; unknown means unavailable, never guess. Reports and constraint lists are defensively copied; returned reports and snapshots cannot mutate registry state.
 6. Lifecycle: foreground UI modules follow host start/stop; long-running playback remains owned by the playback app/service or an explicitly designed AURA playback service.
 7. Diagnostics: structured module state, startup timings, failure reason and resource observations without collecting personal content. The event history is bounded and in-memory only; callers must exclude personal content and secrets.
 8. Resource policy: no polling by default; no global permanent timers; bounded caches; release listeners and references on stop.
@@ -48,8 +48,8 @@ The order is a build and dependency sequence, not a requirement that every modul
 
 ## Completion gate for module 00
 
-- Unit tests for dependency validation, lifecycle transitions, event subscription disposal, settings defaults/migration policy and capability evidence.
-- Instrumentation test confirms a single application-scoped CORE instance.
+- Unit tests cover dependency validation, lifecycle transitions, event subscription disposal, settings defaults/migration policy, Android-backed settings persistence and capability evidence.
+- Robolectric tests verify that the Application exposes the process-wide CORE instance and concurrent lookups return the same singleton.
 - Failure isolation: an optional module failure does not crash HOME or CORE.
+- Build, unit tests, lint and debug APK packaging pass in CI; target TV Box smoke tests and hardware performance measurements remain required.
 - No feature module is considered integrated merely because its specification exists.
-- Build and tests pass in CI; target TV Box smoke tests are still required.
