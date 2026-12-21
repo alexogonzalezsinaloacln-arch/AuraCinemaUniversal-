@@ -33,6 +33,18 @@ class CapabilityReportTest {
     }
 
     @Test
+    fun unknownEvidenceCannotBeAdvertisedAsAvailable() {
+        assertThrows(IllegalArgumentException::class.java) {
+            CapabilityReport(
+                id = CapabilityId.SPATIAL_AUDIO,
+                available = true,
+                evidence = CapabilityEvidence.UNKNOWN,
+                source = "Capability negotiation"
+            )
+        }
+    }
+
+    @Test
     fun unknownCapabilityIsNotAdvertisedAsAvailable() {
         val report = CapabilityReport(
             id = CapabilityId.SPATIAL_AUDIO,
