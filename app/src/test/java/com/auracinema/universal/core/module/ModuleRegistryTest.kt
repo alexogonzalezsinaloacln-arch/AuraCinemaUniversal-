@@ -1,8 +1,11 @@
 package com.auracinema.universal.core.module
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class ModuleRegistryTest {
     private class FakeModule(
@@ -59,6 +62,7 @@ class ModuleRegistryTest {
         assertEquals(ModuleState.DEGRADED, result.state)
         assertEquals("start failed", result.lastError)
     }
+
     @Test fun dependencyCyclesAreReported() {
         val registry = ModuleRegistry()
         registry.register(FakeModule(ModuleDescriptor("alpha", dependencies = setOf("beta"))))
@@ -84,7 +88,6 @@ class ModuleRegistryTest {
         registry.activate("unstable")
         assertEquals(1, module.stops)
     }
-
 
     @Test fun degradedModuleCannotBeReactivatedWithoutRecovery() {
         val registry = ModuleRegistry()
@@ -116,14 +119,13 @@ class ModuleRegistryTest {
         assertEquals(ModuleState.DEGRADED, result.state)
         assertEquals("stop failed", result.lastError)
     }
+
     @Test fun registeredDependenciesCannotBeChangedByOriginalMutableSet() {
         val registry = ModuleRegistry()
         val dependencies = mutableSetOf("base")
         registry.register(FakeModule(ModuleDescriptor("feature", dependencies = dependencies)))
-
         dependencies.clear()
         dependencies += "unexpected"
-
         assertTrue(registry.validateGraph().any { it.contains("missing dependency base") })
         registry.register(FakeModule(ModuleDescriptor("base")))
         assertTrue(registry.validateGraph().isEmpty())
@@ -138,9 +140,81 @@ class ModuleRegistryTest {
         val mutation = runCatching {
             (snapshot.descriptor.dependencies as MutableSet<String>).add("injected")
         }.exceptionOrNull()
-
         assertTrue(mutation is UnsupportedOperationException)
         assertEquals(setOf("base"), registry.snapshot("feature")?.descriptor?.dependencies)
     }
 
+    @Test fun snapshotsRemainAvailableWhileModuleCallbackIsBlocked() {
+        val registry = ModuleRegistry()
+        val startEntered = CountDownLatch(1)
+        val releaseStart = CountDownLatch(1)
+        registry.register(object : AuraModule {
+            override val descriptor = ModuleDescriptor("slow")
+            override fun onStart() {
+                startEntered.countDown()
+                check(releaseStart.await(3, TimeUnit.SECONDS))
+            }
+            override fun onStop() {}
+        })
+
+        val starter = Thread { registry.activate("slow") }
+        starter.start()
+        try {
+            assertTrue(startEntered.await(2, TimeUnit.SECONDS))
+            assertEquals(ModuleState.LOADING, registry.snapshot("slow")?.state)
+            val competingOperation = runCatching { registry.suspend("slow") }.exceptionOrNull()
+            assertTrue(competingOperation is IllegalStateException)
+        } finally {
+            releaseStart.countDown()
+            starter.join(2_000)
+        }
+        assertFalse(starter.isAlive)
+        assertEquals(ModuleState.ACTIVE, registry.snapshot("slow")?.state)
+    }
+
+    @Test fun providerCannotStopWhileDependentIsStarting() {
+        val registry = ModuleRegistry()
+        val dependentStartEntered = CountDownLatch(1)
+        val releaseDependentStart = CountDownLatch(1)
+        registry.register(FakeModule(ModuleDescriptor("base")))
+        registry.register(object : AuraModule {
+            override val descriptor = ModuleDescriptor("feature", dependencies = setOf("base"))
+            override fun onStart() {
+                dependentStartEntered.countDown()
+                check(releaseDependentStart.await(3, TimeUnit.SECONDS))
+            }
+            override fun onStop() {}
+        })
+        registry.activate("base")
+
+        val starter = Thread { registry.activate("feature") }
+        starter.start()
+        try {
+            assertTrue(dependentStartEntered.await(2, TimeUnit.SECONDS))
+            val stopError = runCatching { registry.suspend("base") }.exceptionOrNull()
+            assertTrue(stopError is IllegalArgumentException)
+            assertEquals(ModuleState.ACTIVE, registry.snapshot("base")?.state)
+        } finally {
+            releaseDependentStart.countDown()
+            starter.join(2_000)
+        }
+        assertFalse(starter.isAlive)
+        assertEquals(ModuleState.ACTIVE, registry.snapshot("feature")?.state)
+    }
+
+    @Test fun fatalStartFailureDoesNotLeaveModuleLoading() {
+        val registry = ModuleRegistry()
+        var cleanupCalls = 0
+        registry.register(object : AuraModule {
+            override val descriptor = ModuleDescriptor("fatal")
+            override fun onStart() { throw AssertionError("fatal start failure") }
+            override fun onStop() { cleanupCalls++ }
+        })
+
+        val error = runCatching { registry.activate("fatal") }.exceptionOrNull()
+        assertTrue(error is AssertionError)
+        assertEquals(1, cleanupCalls)
+        assertEquals(ModuleState.DEGRADED, registry.snapshot("fatal")?.state)
+        assertEquals("fatal start failure", registry.snapshot("fatal")?.lastError)
+    }
 }
