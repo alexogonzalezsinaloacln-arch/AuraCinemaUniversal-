@@ -3,6 +3,7 @@ package com.auracinema.universal.feature.home
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
+import android.graphics.drawable.GradientDrawable
 import android.widget.LinearLayout
 import com.auracinema.universal.ui.theme.AuraThemes
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class AuraHomeScreenTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val screen = AuraHomeScreen(
             activity = activity,
-            palette = AuraThemes.CINEMA_GOLD,
+            palette = AuraThemes.GRAPHITE,
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
@@ -28,6 +29,8 @@ class AuraHomeScreenTest {
         )
 
         screen.build()
+        val widgetBackground = screen.nowPlayingWidget.background as GradientDrawable
+        assertEquals(AuraThemes.GRAPHITE.surface, widgetBackground.color?.defaultColor)
 
         assertNotNull(screen.searchInput)
         assertNotNull(screen.appContainer)
