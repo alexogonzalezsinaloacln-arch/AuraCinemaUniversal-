@@ -104,3 +104,29 @@ object AppCatalogPolicy {
             .toList()
     }
 }
+
+
+/** Stable, local-only user category overrides for installed app IDs. */
+object AppCategoryOverrides {
+    private const val SEPARATOR = "\t"
+
+    fun encode(overrides: Map<String, AppCategory>): Set<String> =
+        overrides.entries.filter { it.key.isNotBlank() }
+            .map { (id, category) -> "$id$SEPARATOR${category.name}" }.toSet()
+
+    fun decode(values: Set<String>): Map<String, AppCategory> =
+        values.mapNotNull { entry ->
+            val separatorIndex = entry.lastIndexOf(SEPARATOR)
+            if (separatorIndex <= 0 || separatorIndex == entry.lastIndex) null
+            else {
+                val id = entry.substring(0, separatorIndex)
+                val category = runCatching {
+                    AppCategory.valueOf(entry.substring(separatorIndex + SEPARATOR.length))
+                }.getOrNull()
+                category?.let { id to it }
+            }
+        }.toMap()
+
+    fun apply(apps: List<AppDescriptor>, overrides: Map<String, AppCategory>): List<AppDescriptor> =
+        apps.map { app -> overrides[app.id]?.let { app.copy(category = it) } ?: app }
+}

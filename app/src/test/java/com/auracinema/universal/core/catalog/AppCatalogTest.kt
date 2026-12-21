@@ -82,6 +82,23 @@ class AppCatalogTest {
         ).isEmpty())
     }
 
+
+    @Test
+    fun categoryOverridesRoundTripAndIgnoreMalformedEntries() {
+        val overrides = mapOf("com.example/.Main" to AppCategory.MUSIC, "com.example/.Video" to AppCategory.VIDEO_PLAYER)
+        val encoded = AppCategoryOverrides.encode(overrides) + setOf("malformed", "bad\\tUNKNOWN_CATEGORY")
+        assertEquals(overrides, AppCategoryOverrides.decode(encoded))
+    }
+
+    @Test
+    fun userCategoryOverrideChangesFilteringAndCanBeReset() {
+        val installed = listOf(app("player", "Poweramp", "com.maxmpz.audioplayer"))
+        val moved = AppCategoryOverrides.apply(installed, mapOf("player" to AppCategory.TOOLS))
+        assertEquals(AppCategory.TOOLS, moved.single().category)
+        assertTrue(AppCatalogPolicy.filterAndSort(moved, "", emptySet(), categories = setOf(AppCategory.MUSIC)).isEmpty())
+        assertEquals(AppCategory.MUSIC, AppCategoryOverrides.apply(moved, emptyMap()).single().category)
+    }
+
     @Test
     fun duplicateIdsAreRemoved() {
         val result = AppCatalogPolicy.filterAndSort(

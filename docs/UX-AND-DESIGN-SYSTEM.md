@@ -56,3 +56,8 @@ The Android reference client exposes four remote-focusable catalog sections: All
 ## AURA APP CATALOG — classification increment
 
 The shared Android catalog classifier now uses normalized package IDs first and the visible application label as a fallback. Known Poweramp package IDs classify as Music; SmartTube and common video-player package patterns classify as Video Player. Unknown packages and unverified labels remain Other rather than being assigned a guessed category. This is only a navigation hint: it does not assert app compatibility, playback support or safety. Exact package IDs for device-specific apps such as Tizen Cobalto remain pending capture from a real device inventory.
+
+
+## AURA APP CATALOG — user category management increment
+
+The Android reference client offers a long-press options dialog for each installed app: toggle favorite, assign one of the seven catalog categories, or restore automatic classification. Overrides are keyed by installed component ID and persisted locally in the existing home preferences; no account or network access is required. The native selectable dialog can be operated with a TV remote. Automated policy tests cover serialization, malformed preference entries, override application, category filtering and reset behavior. The separate Installed/Discover catalog tabs and official-store discovery remain pending.

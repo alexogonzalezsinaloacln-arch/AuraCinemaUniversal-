@@ -1,6 +1,7 @@
 package com.auracinema.universal
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ResolveInfo
@@ -19,6 +20,7 @@ import android.widget.TextView
 import com.auracinema.universal.core.catalog.AppCatalogPolicy
 import com.auracinema.universal.core.catalog.AppCategory
 import com.auracinema.universal.core.catalog.AppCategoryClassifier
+import com.auracinema.universal.core.catalog.AppCategoryOverrides
 import com.auracinema.universal.core.catalog.AppDescriptor
 import com.auracinema.universal.media.NowPlayingWidget
 import com.auracinema.universal.ui.theme.AuraDesignTokens
@@ -139,7 +141,7 @@ class MainActivity : Activity() {
         root.addView(label("TUS APLICACIONES", AuraDesignTokens.Typography.SUBTITLE_SP, gold, true).apply {
             setPadding(0, dp(20), 0, dp(4))
         })
-        root.addView(label("Mantén pulsado OK sobre una aplicación para añadirla o quitarla de favoritos.",
+        root.addView(label("Mantén pulsado OK para marcar favoritos o personalizar la categoría.",
             11f, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
 
         searchInput = EditText(this).apply {
@@ -362,11 +364,7 @@ class MainActivity : Activity() {
                     contentDescription = (if (isFavorite) "Favorito. " else "") + "Abrir ${app.label}. Mantén pulsado para cambiar favorito."
                     setOnClickListener { launchApp(app.component) }
                     setOnLongClickListener {
-                        val updated = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
-                            ?.toMutableSet() ?: mutableSetOf()
-                        if (!updated.add(key)) updated.remove(key)
-                        favoritePreferences.edit().putStringSet(KEY_FAVORITES, updated).apply()
-                        refreshApps()
+                        showAppOptions(app, key)
                         true
                     }
                     setOnFocusChangeListener { view, focused ->
@@ -414,26 +412,93 @@ class MainActivity : Activity() {
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         )
+        val overrides = categoryOverrides()
         return launcherIntents.flatMap { intent ->
             @Suppress("DEPRECATION")
             packageManager.queryIntentActivities(intent, 0)
         }
             .filter { it.activityInfo.packageName != packageName && it.activityInfo.exported }
             .map { info ->
+                val component = ComponentName(info.activityInfo.packageName, info.activityInfo.name)
+                val appLabel = info.loadLabel(packageManager).toString()
+                val id = component.flattenToString()
                 AppEntry(
                     resolveInfo = info,
-                    component = ComponentName(info.activityInfo.packageName, info.activityInfo.name),
-                    label = info.loadLabel(packageManager).toString(),
+                    component = component,
+                    label = appLabel,
                     descriptor = AppDescriptor(
-                        id = ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString(),
+                        id = id,
                         packageName = info.activityInfo.packageName,
                         activityName = info.activityInfo.name,
-                        title = info.loadLabel(packageManager).toString(),
-                        category = AppCategoryClassifier.classify(info.activityInfo.packageName, info.loadLabel(packageManager).toString())
+                        title = appLabel,
+                        category = overrides[id] ?: AppCategoryClassifier.classify(info.activityInfo.packageName, appLabel)
                     )
                 )
             }
             .distinctBy { it.component.flattenToString() }
+    }
+
+    private fun categoryOverrides(): Map<String, AppCategory> =
+        AppCategoryOverrides.decode(
+            favoritePreferences.getStringSet(KEY_CATEGORY_OVERRIDES, emptySet())?.toSet().orEmpty()
+        )
+
+    private fun showAppOptions(app: AppEntry, key: String) {
+        val isFavorite = key in favoritePreferences.getStringSet(KEY_FAVORITES, emptySet()).orEmpty()
+        val options = arrayOf(
+            if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+            "Cambiar categoría",
+            "Restablecer categoría automática"
+        )
+        AlertDialog.Builder(this)
+            .setTitle(app.label)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val updated = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
+                            ?.toMutableSet() ?: mutableSetOf()
+                        if (!updated.add(key)) updated.remove(key)
+                        favoritePreferences.edit().putStringSet(KEY_FAVORITES, updated).apply()
+                        refreshApps()
+                    }
+                    1 -> showCategoryPicker(app, key)
+                    2 -> {
+                        val updated = categoryOverrides().toMutableMap().apply { remove(key) }
+                        favoritePreferences.edit()
+                            .putStringSet(KEY_CATEGORY_OVERRIDES, AppCategoryOverrides.encode(updated))
+                            .apply()
+                        refreshApps()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun showCategoryPicker(app: AppEntry, key: String) {
+        val categories = AppCategory.values()
+        val labels = categories.map { categoryLabel(it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Categoría de ${app.label}")
+            .setItems(labels) { _, which ->
+                val updated = categoryOverrides().toMutableMap().apply { put(key, categories[which]) }
+                favoritePreferences.edit()
+                    .putStringSet(KEY_CATEGORY_OVERRIDES, AppCategoryOverrides.encode(updated))
+                    .apply()
+                refreshApps()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun categoryLabel(category: AppCategory): String = when (category) {
+        AppCategory.STREAMING -> "Streaming"
+        AppCategory.MUSIC -> "Música"
+        AppCategory.VIDEO_PLAYER -> "Reproductores"
+        AppCategory.SMART_HOME -> "Smart Home"
+        AppCategory.GAMES -> "Juegos"
+        AppCategory.TOOLS -> "Herramientas"
+        AppCategory.OTHER -> "Otros"
     }
 
     private fun launchApp(component: ComponentName) {
@@ -466,6 +531,7 @@ class MainActivity : Activity() {
     companion object {
         private const val CONTENT_ID = 0x00A001
         private const val KEY_FAVORITES = "favorite_components"
+        private const val KEY_CATEGORY_OVERRIDES = "category_overrides"
         private const val THEME_PREFERENCES = "aura_theme_preferences"
         private const val KEY_SELECTED_THEME = "selected_theme"
     }
