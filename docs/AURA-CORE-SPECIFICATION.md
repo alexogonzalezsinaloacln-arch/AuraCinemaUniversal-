@@ -15,7 +15,7 @@ AURA CORE is the small, stable composition root shared by all feature modules. I
 5. Capability registry: report OS/vendor/experiment evidence separately; unknown means unavailable, never guess.
 6. Lifecycle: foreground UI modules follow host start/stop; long-running playback remains owned by the playback app/service or an explicitly designed AURA playback service.
 7. Diagnostics: structured module state, startup timings, failure reason and resource observations without collecting personal content.
-8. Resource policy: no polling by default; no global permanent timers; bounded caches; release listeners and references on stop.
+8. Resource policy: no polling by default; no global permanent timers; bounded caches; release listeners and references on stop.\n9. Diagnostics: bounded in-memory event history, operational metadata only, no persistence or background polling; callers must exclude personal content and secrets.
 9. Security boundary: no hidden accessibility, notification scraping, overlay permission or device-admin privileges. Every special access must be explained and user-granted.
 
 ## Non-responsibilities
