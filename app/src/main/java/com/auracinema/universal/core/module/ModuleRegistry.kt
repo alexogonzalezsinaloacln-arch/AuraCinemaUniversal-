@@ -113,7 +113,11 @@ class ModuleRegistry {
     @Synchronized
     fun disable(id: String): ModuleSnapshot {
         val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
-        if (entry.state == ModuleState.ACTIVE || entry.state == ModuleState.SUSPENDED) deactivate(id)
+        if (entry.state == ModuleState.ACTIVE || entry.state == ModuleState.SUSPENDED) {
+            deactivate(id)
+            // Do not hide a failed shutdown by reporting the module as disabled.
+            if (entry.state != ModuleState.STOPPED) return entry.snapshot()
+        }
         entry.state = ModuleState.DISABLED
         return entry.snapshot()
     }
