@@ -25,6 +25,7 @@ import com.auracinema.universal.ui.theme.AuraViewStyles
 import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraDpadNavigation
+import com.auracinema.universal.ui.theme.AuraMotion
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -222,7 +223,7 @@ class MainActivity : Activity() {
                     focusedChip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
                     view.animate().scaleX(targetScale).scaleY(targetScale)
-                        .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+                        .let { AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS) }
                 }
                 setOnClickListener {
                     getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE).edit()
@@ -294,7 +295,7 @@ class MainActivity : Activity() {
                         view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
                         val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
                         view.animate().scaleX(targetScale).scaleY(targetScale)
-                            .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+                            .let { AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS) }
                     }
                 }
                 val icon = ImageView(this).apply {
