@@ -26,6 +26,19 @@ class NowPlayingWidgetTest {
     }
 
     @Test
+    fun widgetExposesTransportControlsInRemoteNavigationOrder() {
+        val context = RuntimeEnvironment.getApplication()
+        val widget = NowPlayingWidget(context, AuraThemes.CINEMA_GOLD)
+        val controls = widget.focusableControls()
+
+        assertEquals(3, controls.size)
+        assertEquals(widget.getChildAt(1).id, controls[0].id)
+        assertEquals(controls[1].id, controls[0].nextFocusRightId)
+        assertEquals(controls[2].id, controls[1].nextFocusRightId)
+        assertEquals(View.NO_ID, controls[2].nextFocusRightId)
+    }
+
+    @Test
     fun transportControlsMeetTheMinimumRemoteTargetSize() {
         val context = RuntimeEnvironment.getApplication()
         val widget = NowPlayingWidget(context, AuraThemes.CINEMA_GOLD)
