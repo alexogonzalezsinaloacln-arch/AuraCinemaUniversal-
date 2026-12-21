@@ -102,7 +102,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Define platform-neutral audio route, signal format, evidence, capability and processing-scope contracts.
 - [x] Add DSP admission policy blocking encoded/unknown signals and unverified or mismatched processing scopes.
 - [x] Add JVM regression tests for disconnected routes, PCM boundaries, scope isolation and invalid capability reports.
-- [ ] Implement Android public-API capability and active-route adapters.
+- [ ] Implement Android public-API capability adapter.
+- [ ] Integrate the AudioTrack route inspector after review and CI (implementation is in PR review).
 - [ ] Implement app-session EQ/preamp/limiter only where supported, with lifecycle-safe release.
 - [ ] Measure Bluetooth, AUX, USB and HDMI routes on supported hardware; validate codec and passthrough claims.
 
