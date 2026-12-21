@@ -29,3 +29,10 @@ In this prototype, long-pressing the OK/select action on an app tile toggles its
 - Review Google Play policy and distribution implications before any public store release.
 
 No physical-device validation is claimed by this document.
+
+
+## Shared catalog policy
+
+The shared domain catalog now models each launchable activity with a stable component id, package/activity identifiers, title, category, and source. Search normalization, case-insensitive matching, de-duplication, and favorite-first ordering live in the platform-neutral catalog policy. Android adapts discovered launcher activities into this model.
+
+The package classifier is intentionally only a category hint. It does not prove the app is TV-compatible, available in a region, installable, or licensed. See [AURA APP CATALOG](AURA-APP-CATALOG.md) for the separate future Discover feed and installation policy.
