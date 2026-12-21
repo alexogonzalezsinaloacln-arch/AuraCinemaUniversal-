@@ -16,7 +16,8 @@ class AuraCore private constructor(context: Context) {
     val events = AuraEventBus()
     val modules = ModuleRegistry()
     val settings = AuraSettings(context.applicationContext)
-    val capabilities = CapabilityRegistry()\n    val diagnostics = AuraDiagnostics()
+    val capabilities = CapabilityRegistry()
+    val diagnostics = AuraDiagnostics()
 
     fun register(module: AuraModule) = modules.register(module)
 
