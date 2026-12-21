@@ -4,6 +4,8 @@ import android.content.Context
 import com.auracinema.universal.core.events.AuraEventBus
 import com.auracinema.universal.core.module.AuraModule
 import com.auracinema.universal.core.module.ModuleRegistry
+import java.util.ArrayList
+import java.util.Collections
 
 /**
  * Process-wide composition root for AURA.
@@ -37,12 +39,18 @@ class CapabilityRegistry {
 
     @Synchronized
     fun update(report: CapabilityReport) {
-        reports[report.id] = report.copy(constraints = report.constraints.toList())
+        reports[report.id] = immutableCopy(report)
     }
 
     @Synchronized
-    fun get(id: CapabilityId): CapabilityReport? = reports[id]?.let { it.copy(constraints = it.constraints.toList()) }
+    fun get(id: CapabilityId): CapabilityReport? = reports[id]?.let(::immutableCopy)
 
     @Synchronized
-    fun snapshot(): List<CapabilityReport> = reports.values.map { it.copy(constraints = it.constraints.toList()) }
+    fun snapshot(): List<CapabilityReport> =
+        Collections.unmodifiableList(reports.values.map(::immutableCopy))
+
+    private fun immutableCopy(report: CapabilityReport): CapabilityReport =
+        report.copy(
+            constraints = Collections.unmodifiableList(ArrayList(report.constraints))
+        )
 }
