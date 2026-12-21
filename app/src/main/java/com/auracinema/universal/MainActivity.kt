@@ -30,9 +30,7 @@ import com.auracinema.universal.feature.home.HomeFilter
  */
 class MainActivity : Activity() {
     private var themePalette: AuraThemePalette = AuraThemes.CINEMA_GOLD
-    private val gold: Int get() = themePalette.gold
     private val background: Int get() = themePalette.background
-    private val surface: Int get() = themePalette.surface
     private val foreground: Int get() = themePalette.textPrimary
     private val muted: Int get() = themePalette.textSecondary
     private var cachedApps: List<AppEntry> = emptyList()
@@ -292,11 +290,6 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius.toFloat()
-    }
-
     private fun label(value: String, size: Float, color: Int, bold: Boolean) =
         TextView(this).apply {
             text = value
@@ -306,14 +299,6 @@ class MainActivity : Activity() {
         }
 
     private fun dp(value: Int): Int = dp(value.toFloat())
-
-    private fun label(value: String, size: Float, color: Int, bold: Boolean) =
-        TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
-        }
 
     private fun dp(value: Float): Int =
         (value * resources.displayMetrics.density).toInt()
