@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.Uri
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
+@RunWith(RobolectricTestRunner::class)
 class AuraPlaybackSessionTest {
     private class FakePlayer : AuraMediaPlayerPort {
         var prepared: (() -> Unit)? = null
