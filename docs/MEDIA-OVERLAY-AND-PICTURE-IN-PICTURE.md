@@ -1,59 +1,57 @@
 # AURA Media Overlay — Background Audio and Minimized Video
 
-Status: Product and platform contract. Implementation is scheduled after AURA CORE.
+Status: First Android implementation slice committed; full visual integration and device validation remain in progress.
 
 ## 1. Persistent Now Playing widget
 
-The global shell may display a compact Now Playing surface while the user browses HOME, apps, settings or other AURA modules.
+The global AURA shell displays a compact Now Playing surface while the user browses AURA screens.
 
-Required states:
-- Hidden when no active media session is exposed.
-- Compact: artwork/icon, title, artist or app name, play/pause and next/previous only when supported.
-- Expanded: progress and seek only when the active session exposes valid duration/position and transport callbacks.
-- Focusable with D-pad; Back collapses the expanded widget before leaving the current screen.
-- No polling loop. Subscribe to Android MediaSessionManager callbacks while the shell is visible; release the listener when the shell stops.
-- Show the originating app and clearly distinguish unavailable controls.
-- The widget controls an external player session; it does not take ownership of or duplicate audio playback.
+Implemented foundation:
+- `AuraMediaNotificationListener` observes active Android media sessions through `MediaSessionManager`.
+- `MediaSessionHub` publishes event-driven snapshots and capability-gated transport commands.
+- `NowPlayingWidget` renders title, artist/album, playback state, duration/position when exposed, and supported previous/play-pause/next controls.
+- `MainActivity` attaches the widget to the HOME shell and subscribes only between `onStart` and `onStop`.
+- The originating application remains responsible for playback. AURA does not create a second decoder or audio stream.
 
-Android integration boundary:
-- Cross-app session discovery requires the user to grant Notification Listener access to AURA on supported Android versions/devices.
-- Session metadata and transport controls vary by player. Some apps do not expose all controls.
-- Audio playback must continue in the originating app/service; AURA must not keep a duplicate decoder alive.
-- No forced interruption, volume takeover or hidden accessibility service.
+User permission and privacy:
+- Cross-app media-session discovery requires the user to explicitly enable AURA under Android Notification Access settings.
+- The service uses this privileged binding only to obtain media sessions; it does not inspect or display notification message contents.
+- Metadata and transport actions vary by player. Unsupported controls remain hidden or disabled.
+- If permission is not granted, or no valid session is exposed, the widget remains hidden.
 
-## 2. Minimized video / PiP
+## 2. Minimized video / Picture-in-Picture
 
-The desired experience is a floating video window while the user searches apps, opens AURA screens or checks information.
-
-Two distinct paths must never be conflated:
+Two paths must never be conflated.
 
 ### A. External player PiP
-- AURA may offer a clearly labelled "Minimize video" action only when the current player and OS expose a supported PiP handoff.
-- The playback app must implement PiP and allow it for that content; the OS, device manufacturer, account tier and protected-content policy may restrict it.
-- AURA cannot force an arbitrary third-party app into PiP, capture its protected surface, or guarantee playback after the user leaves that app.
-- If PiP is unavailable, offer a safe return-to-player action and preserve the current task; do not show a fake floating window.
+- AURA cannot force an arbitrary third-party application into PiP.
+- The external player must implement Android PiP and explicitly enter PiP itself; content, DRM, account tier, OS and vendor policy may restrict it.
+- AURA must never capture, mirror or re-host a protected third-party video surface.
+- If the external player does not expose PiP, AURA must offer a return-to-player path rather than a fake mini-window.
 
 ### B. AURA-owned playback surface
-- For media that AURA itself is licensed and technically permitted to play, an in-app mini-player can dock as a small floating panel within the AURA interface.
-- The mini-player must preserve playback position, support expand/restore/close, and obey audio focus and lifecycle.
-- Protected DRM surfaces and external streaming apps are not embedded or mirrored inside AURA.
+- `AuraPictureInPicture` provides a system capability check and PiP entry/update helper for video activities owned by AURA on Android 8.0/API 26 or newer.
+- AURA-owned playback still needs a real player surface, lifecycle handling, media controls, aspect-ratio updates and device testing before the feature is considered complete.
+- A separate in-app docked mini-player may be used while navigating AURA screens; it must preserve playback position and obey audio focus.
+- DRM playback is supported only through an authorized player and supported DRM surface; protected content is never copied into an overlay.
 
 ## 3. Performance and interaction requirements
 
-- No permanent polling; event-driven media session updates.
-- Artwork thumbnails are bounded and cached at display resolution.
-- Pause artwork animation and visualizers when the widget is hidden.
-- Use one shared overlay host; never create one overlay per module.
-- Keep widget hit/focus targets TV-remote friendly.
-- Restore focus to the control that opened the overlay.
-- Test with supported media apps, unsupported apps, no session, stale session, seek unavailable, PiP unavailable, and process recreation.
+- No permanent polling; use session callbacks.
+- Subscribe to media metadata only while the AURA shell is visible.
+- Bound artwork thumbnails to display size; defer artwork loading until the UI design is integrated.
+- Pause artwork animation and visualizers when hidden.
+- Use one shared overlay host, never one overlay per module.
+- Keep focus targets TV-remote friendly and restore focus after overlays close.
+- Do not request the system draw-over-other-apps permission for the in-shell widget.
+- Background playback belongs to the originating app/service.
 
 ## 4. Acceptance criteria
 
-- Background audio widget appears only for a valid exposed session and disappears when it ends.
-- Play/pause and track controls are enabled only when the session advertises them.
-- No additional audio decoder or persistent polling task is created by AURA.
-- External PiP is shown as available only after a real capability check/handoff.
-- Internal mini-player works only for AURA-owned supported playback.
-- No false promise that all streaming apps can be minimized.
-- Memory, CPU, startup and navigation regressions remain within the performance budget.
+- Widget appears only for a valid exposed media session and hides when sessions disappear.
+- Transport controls are available only when the active session advertises the corresponding action.
+- No duplicate audio decoder or permanent polling task is created by AURA.
+- PiP capability is checked on the actual device before presenting an enabled action.
+- External PiP is never claimed unless the external player supports and performs the handoff.
+- AURA-owned PiP is not production-ready until an AURA-owned player surface is integrated and tested.
+- Validate on Android TV/Google TV hardware, including unsupported players, no session, stale session, seek unavailable, PiP unavailable, process recreation, and D-pad navigation.
