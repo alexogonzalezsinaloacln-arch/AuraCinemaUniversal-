@@ -179,7 +179,7 @@ class AuraPlaybackSession private constructor(
 
     private fun onPlayerError(): Boolean {
         synchronized(this) {
-            if (!released) fail()
+            if (!released && !playerReleased) fail()
         }
         return true
     }

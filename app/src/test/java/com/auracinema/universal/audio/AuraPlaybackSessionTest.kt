@@ -12,6 +12,7 @@ class AuraPlaybackSessionTest {
         var completed: (() -> Unit)? = null
         var error: ((Int, Int) -> Boolean)? = null
         var released = false
+        var releaseCalls = 0
         var starts = 0
         var pauses = 0
         var seek = -1
@@ -28,7 +29,7 @@ class AuraPlaybackSessionTest {
         override fun currentPositionMs() = 0
         override fun durationMs() = 60_000
         override fun audioSessionId() = sessionId
-        override fun release() { released = true }
+        override fun release() { released = true; releaseCalls++ }
     }
 
     private val context get() = RuntimeEnvironment.getApplication()
@@ -74,6 +75,18 @@ class AuraPlaybackSessionTest {
         session.close()
     }
 
+    @Test fun exposesProgressOnlyAfterPreparation() {
+        val fake = FakePlayer()
+        val session = open(fake)!!
+        assertNull(session.positionMs())
+        assertNull(session.durationMs())
+        fake.prepared!!.invoke()
+        assertEquals(0L, session.positionMs())
+        assertEquals(60_000L, session.durationMs())
+        session.close()
+        assertNull(session.positionMs())
+    }
+
     @Test fun completionCanBeRestartedFromBeginning() {
         val fake = FakePlayer()
         val session = open(fake)!!
@@ -100,9 +113,10 @@ class AuraPlaybackSessionTest {
         val session = open(fake)!!
         fake.error!!.invoke(1, 2)
         assertEquals(AuraPlaybackState.ERROR, session.state())
+        assertTrue(fake.released)
         assertFalse(session.play())
         session.close()
-        assertTrue(fake.released)
+        assertEquals(1, fake.releaseCalls)
     }
 
     @Test fun closeIsIdempotentAndHidesSessionId() {
