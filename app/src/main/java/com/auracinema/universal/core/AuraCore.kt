@@ -36,12 +36,12 @@ class CapabilityRegistry {
 
     @Synchronized
     fun update(report: CapabilityReport) {
-        reports[report.id] = report
+        reports[report.id] = report.copy(constraints = report.constraints.toList())
     }
 
     @Synchronized
-    fun get(id: CapabilityId): CapabilityReport? = reports[id]
+    fun get(id: CapabilityId): CapabilityReport? = reports[id]?.let { it.copy(constraints = it.constraints.toList()) }
 
     @Synchronized
-    fun snapshot(): List<CapabilityReport> = reports.values.toList()
+    fun snapshot(): List<CapabilityReport> = reports.values.map { it.copy(constraints = it.constraints.toList()) }
 }
