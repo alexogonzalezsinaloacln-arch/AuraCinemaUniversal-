@@ -1,6 +1,7 @@
 package com.auracinema.universal.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class CapabilityRegistryTest {
@@ -18,7 +19,9 @@ class CapabilityRegistryTest {
         registry.update(report)
         constraints += "mutated after update"
         val returned = registry.get(CapabilityId.AUDIO_EFFECTS)!!
-        (returned.constraints as? MutableList<String>)?.add("mutated returned snapshot")
+        assertThrows(UnsupportedOperationException::class.java) {
+            (returned.constraints as MutableList<String>).add("mutated returned snapshot")
+        }
 
         assertEquals(listOf("Android API support required"), registry.snapshot().single().constraints)
     }
