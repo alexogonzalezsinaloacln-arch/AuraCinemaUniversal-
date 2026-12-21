@@ -19,6 +19,7 @@ import android.widget.TextView
 import com.auracinema.universal.core.catalog.AppCatalogPolicy
 import com.auracinema.universal.core.catalog.AppCategoryClassifier
 import com.auracinema.universal.core.catalog.AppDescriptor
+import com.auracinema.universal.media.NowPlayingWidget
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -33,6 +34,7 @@ class MainActivity : Activity() {
     private var cachedApps: List<AppEntry> = emptyList()
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
+    private var nowPlayingWidget: NowPlayingWidget? = null
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -54,6 +56,16 @@ class MainActivity : Activity() {
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(buildHome())
+    }
+
+    override fun onStart() {
+        super.onStart()
+        nowPlayingWidget?.startObserving()
+    }
+
+    override fun onStop() {
+        nowPlayingWidget?.stopObserving()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -131,6 +143,11 @@ class MainActivity : Activity() {
         scroll.addView(appList)
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        nowPlayingWidget = NowPlayingWidget(this)
+        root.addView(nowPlayingWidget, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
 
         root.addView(label("AURA CINEMA  •  EDICIÓN FUNDACIONAL", 10f, Color.GRAY, false).apply {
             gravity = Gravity.END
