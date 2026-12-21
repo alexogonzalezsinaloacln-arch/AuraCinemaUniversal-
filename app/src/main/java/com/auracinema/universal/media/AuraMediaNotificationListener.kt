@@ -1,19 +1,17 @@
 package com.auracinema.universal.media
 
+import android.content.ComponentName
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.service.notification.NotificationListenerService
-import android.content.ComponentName
 import android.os.Bundle
+import android.service.notification.NotificationListenerService
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Process-local, event-driven bridge to media sessions exposed by other apps.
- *
- * Cross-app access is available only after the user explicitly grants
- * Notification Listener access to AURA in Android settings.
+ * Cross-app access requires the user's explicit Notification Listener grant.
  */
 data class MediaSessionSnapshot(
     val packageName: String,
@@ -33,10 +31,11 @@ fun interface MediaSessionObserver {
     fun onSessionsChanged(sessions: List<MediaSessionSnapshot>)
 }
 
-/** Shared event hub. Observers must unregister when their UI is stopped. */
+/** One shared session source for the global Now Playing widget. */
 object MediaSessionHub {
     private val observers = CopyOnWriteArraySet<MediaSessionObserver>()
     @Volatile private var latest: List<MediaSessionSnapshot> = emptyList()
+    @Volatile private var primaryController: MediaController? = null
 
     fun observe(observer: MediaSessionObserver): AutoCloseable {
         observers.add(observer)
@@ -44,16 +43,39 @@ object MediaSessionHub {
         return AutoCloseable { observers.remove(observer) }
     }
 
-    internal fun publish(sessions: List<MediaSessionSnapshot>) {
+    /** Commands are sent to the active app's session; AURA never decodes its audio. */
+    fun playPause(): Boolean = runCommand { controller ->
+        val state = controller.playbackState?.state
+        if (state == PlaybackState.STATE_PLAYING) controller.transportControls.pause()
+        else controller.transportControls.play()
+    }
+
+    fun skipNext(): Boolean = runCommand { it.transportControls.skipToNext() }
+    fun skipPrevious(): Boolean = runCommand { it.transportControls.skipToPrevious() }
+    fun seekTo(positionMs: Long): Boolean {
+        if (positionMs < 0L) return false
+        return runCommand { it.transportControls.seekTo(positionMs) }
+    }
+
+    private inline fun runCommand(command: (MediaController) -> Unit): Boolean {
+        val controller = primaryController ?: return false
+        return runCatching { command(controller) }.isSuccess
+    }
+
+    internal fun publish(
+        sessions: List<MediaSessionSnapshot>,
+        controller: MediaController? = null
+    ) {
         latest = sessions
+        primaryController = controller
         observers.forEach { observer -> observer.onSessionsChanged(sessions) }
     }
 }
 
 /**
- * Android calls this service only after the user enables AURA in
+ * Android binds this service only after the user enables AURA under
  * Settings > Apps > Special app access > Notification access.
- * No polling, foreground service, audio capture, or duplicate decoder is used.
+ * It does not read notification text, poll, capture audio, or create a decoder.
  */
 class AuraMediaNotificationListener : NotificationListenerService() {
     private lateinit var mediaSessionManager: MediaSessionManager
@@ -69,10 +91,7 @@ class AuraMediaNotificationListener : NotificationListenerService() {
         mediaSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
         val component = ComponentName(this, AuraMediaNotificationListener::class.java)
         try {
-            mediaSessionManager.addOnActiveSessionsChangedListener(
-                activeSessionsListener,
-                component
-            )
+            mediaSessionManager.addOnActiveSessionsChangedListener(activeSessionsListener, component)
             updateControllers(mediaSessionManager.getActiveSessions(component))
         } catch (_: SecurityException) {
             MediaSessionHub.publish(emptyList())
@@ -99,7 +118,9 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     private fun updateControllers(sessions: List<MediaController>) {
         val current = sessions.toSet()
         controllers.keys.filterNot { it in current }.forEach { controller ->
-            controllers.remove(controller)?.let(controller::unregisterCallback)
+            controllers.remove(controller)?.let { callback ->
+                controller.unregisterCallback(callback)
+            }
         }
         sessions.forEach { controller ->
             if (!controllers.containsKey(controller)) {
@@ -120,7 +141,9 @@ class AuraMediaNotificationListener : NotificationListenerService() {
         val snapshots = controllers.keys.mapNotNull { controller ->
             runCatching { controller.toSnapshot() }.getOrNull()
         }.sortedByDescending { it.isPlaying }
-        MediaSessionHub.publish(snapshots)
+        val primary = controllers.keys.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: controllers.keys.firstOrNull()
+        MediaSessionHub.publish(snapshots, primary)
     }
 
     private fun clearControllers() {
@@ -131,16 +154,16 @@ class AuraMediaNotificationListener : NotificationListenerService() {
     }
 
     private fun MediaController.toSnapshot(): MediaSessionSnapshot {
-        val metadata = metadata
+        val mediaMetadata = metadata
         val state = playbackState
         val actions = state?.actions ?: 0L
         return MediaSessionSnapshot(
             packageName = packageName,
-            title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
-            artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
-            album = metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM),
-            durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
+            title = mediaMetadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
+            artist = mediaMetadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: mediaMetadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+            album = mediaMetadata?.getString(MediaMetadata.METADATA_KEY_ALBUM),
+            durationMs = mediaMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
                 ?.takeIf { it > 0L },
             positionMs = state?.position?.takeIf { it >= 0L },
             isPlaying = state?.state == PlaybackState.STATE_PLAYING,
