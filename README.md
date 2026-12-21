@@ -35,7 +35,7 @@ The intended architecture separates:
 - hardware capability detection and media-route adapters;
 - optional backend services and provider integrations.
 
-See [Architecture](docs/ARCHITECTURE.md), [Platform strategy](docs/PLATFORM-STRATEGY.md), [Security](docs/SECURITY.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [Platform strategy](docs/PLATFORM-STRATEGY.md), [Security](docs/SECURITY.md), [Android app discovery](docs/ANDROID-APP-DISCOVERY.md), [device capability model](docs/DEVICE-CAPABILITY-MODEL.md), and [Roadmap](docs/ROADMAP.md).
 
 ## Initial implementation strategy
 
@@ -46,11 +46,11 @@ The first reference client is Android TV / Google TV, including validation on th
 | Area | Status |
 |---|---|
 | Product and architecture baseline | Documented |
-| Android TV / Google TV client | Prototype shell in source; CI and device validation pending |
+| Android TV / Google TV client | Cinema Gold shell, scoped app discovery, launch, and local favorites prototype; current CI and device validation pending |
 | Universal platform adapters | Planned |
 | AURA AUDIO ENGINE | Requirements documented; not implemented |
 | Cloud/backend services | Not implemented |
-| Automated tests and CI | JVM capability tests and Android debug-build workflow configured; CI validation pending |
+| Automated tests and CI | JVM capability tests, Android Lint, and debug-build workflow configured; current revision validation pending |
 | Release signing and update pipeline | Not configured |
 | Production readiness | Not established |
 
