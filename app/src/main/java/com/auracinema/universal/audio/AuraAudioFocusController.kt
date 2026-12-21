@@ -29,18 +29,25 @@ class AuraAudioFocusController(
     private val onFocusChanged: (AuraAudioFocusChange) -> Unit = {}
 ) : AutoCloseable {
     private var requested = false
+    private var requesting = false
+    private var pendingChange: AuraAudioFocusChange? = null
     private var closed = false
 
     @Synchronized
     fun request(): Boolean {
         if (closed) return false
         if (requested) return true
+        requesting = true
         val granted = try {
             port.request { change -> dispatch(change) }
         } catch (_: RuntimeException) {
             false
         }
+        requesting = false
         requested = granted
+        val earlyChange = pendingChange
+        pendingChange = null
+        if (granted && earlyChange != null) dispatch(earlyChange)
         return granted
     }
 
@@ -49,7 +56,14 @@ class AuraAudioFocusController(
 
     @Synchronized
     private fun dispatch(change: AuraAudioFocusChange) {
-        if (closed || !requested) return
+        if (closed) return
+        if (requesting) {
+            // Some implementations can deliver a focus callback before the
+            // request call returns. Defer it until grant/denial is known.
+            pendingChange = change
+            return
+        }
+        if (!requested) return
         try {
             // Serialize delivery with close(): once close() returns, no callback
             // can still be in flight or begin afterward.
@@ -65,6 +79,8 @@ class AuraAudioFocusController(
         closed = true
         val shouldAbandon = requested
         requested = false
+        requesting = false
+        pendingChange = null
         if (shouldAbandon) {
             try {
                 port.abandon()

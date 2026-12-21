@@ -10,12 +10,14 @@ class AuraAudioFocusControllerTest {
         var abandonCalls = 0
         var callback: ((AuraAudioFocusChange) -> Unit)? = null
         var throwOnRequest = false
+        var callbackDuringRequest: AuraAudioFocusChange? = null
         var throwOnAbandon = false
 
         override fun request(onChange: (AuraAudioFocusChange) -> Unit): Boolean {
             requestCalls++
             if (throwOnRequest) error("request failure")
             callback = onChange
+            callbackDuringRequest?.let(onChange)
             return grant
         }
 
@@ -80,6 +82,29 @@ class AuraAudioFocusControllerTest {
         controller.close()
         controller.close()
         assertEquals(1, port.abandonCalls)
+    }
+
+    @Test fun synchronousFocusCallbackIsDeliveredOnlyAfterGrant() {
+        val port = FakeFocusPort().apply {
+            callbackDuringRequest = AuraAudioFocusChange.GAIN
+        }
+        val changes = mutableListOf<AuraAudioFocusChange>()
+        val controller = AuraAudioFocusController(port, changes::add)
+        assertTrue(controller.request())
+        assertEquals(listOf(AuraAudioFocusChange.GAIN), changes)
+        controller.close()
+    }
+
+    @Test fun synchronousCallbackFromDeniedRequestIsDiscarded() {
+        val port = FakeFocusPort().apply {
+            grant = false
+            callbackDuringRequest = AuraAudioFocusChange.GAIN
+        }
+        val changes = mutableListOf<AuraAudioFocusChange>()
+        val controller = AuraAudioFocusController(port, changes::add)
+        assertFalse(controller.request())
+        assertTrue(changes.isEmpty())
+        controller.close()
     }
 
     @Test fun consumerFailureDoesNotEscapeFocusCallback() {
