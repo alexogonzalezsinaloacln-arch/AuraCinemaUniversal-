@@ -1,7 +1,6 @@
 package com.auracinema.universal.media
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -9,11 +8,17 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 
+import com.auracinema.universal.ui.theme.AuraThemePalette
+import com.auracinema.universal.ui.theme.AuraThemes
+
 /** Compact, remote-friendly Now Playing widget for AURA screens. */
-class NowPlayingWidget(context: Context) : LinearLayout(context) {
-    private val gold = Color.rgb(201, 169, 110)
-    private val foregroundColor = Color.rgb(244, 240, 231)
-    private val muted = Color.rgb(164, 164, 164)
+class NowPlayingWidget(
+    context: Context,
+    private val palette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+) : LinearLayout(context) {
+    private val gold = palette.gold
+    private val foregroundColor = palette.textPrimary
+    private val muted = palette.textSecondary
     private val title = TextView(context)
     private val subtitle = TextView(context)
     private val status = TextView(context)
@@ -27,7 +32,7 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(14), dp(9), dp(14), dp(9))
-        background = rounded(Color.rgb(25, 27, 31), dp(12))
+        background = rounded(palette.surface, dp(12))
         visibility = View.GONE
 
         val identity = LinearLayout(context).apply {
@@ -109,11 +114,11 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         setTextColor(foregroundColor)
         isFocusable = true
         isClickable = true
-        background = rounded(Color.rgb(48, 42, 32), dp(8))
+        background = rounded(palette.surfaceElevated, dp(8))
         setPadding(dp(10), dp(8), dp(10), dp(8))
         setOnFocusChangeListener { view, focused ->
             view.background = rounded(
-                if (focused) Color.rgb(75, 61, 39) else Color.rgb(48, 42, 32),
+                if (focused) palette.surfaceFocused else palette.surfaceElevated,
                 dp(8)
             )
         }

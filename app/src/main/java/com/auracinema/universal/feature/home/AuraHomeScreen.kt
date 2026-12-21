@@ -63,7 +63,7 @@ class AuraHomeScreen(
             id = CONTENT_ID
             orientation = LinearLayout.VERTICAL
         }
-        nowPlayingWidget = NowPlayingWidget(activity)
+        nowPlayingWidget = NowPlayingWidget(activity, palette)
     }
 
     fun build(): View {
@@ -91,7 +91,7 @@ class AuraHomeScreen(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(28), dp(18), dp(28), dp(18))
-            background = rounded(AuraDesignTokens.Colors.SURFACE_HERO, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP))
+            background = rounded(palette.surfaceHero, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP))
         }
         hero.addView(label("EXPERIENCIA DE ENTRETENIMIENTO", AuraDesignTokens.Typography.LABEL_SP, palette.gold, true))
         hero.addView(label("Tu cine. Tu música. Tu espacio.", AuraDesignTokens.Typography.TITLE_SP,
