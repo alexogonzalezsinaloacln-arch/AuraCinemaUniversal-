@@ -16,6 +16,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.auracinema.universal.core.catalog.AppCatalogPolicy
+import com.auracinema.universal.core.catalog.AppCategoryClassifier
+import com.auracinema.universal.core.catalog.AppDescriptor
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -38,7 +41,8 @@ class MainActivity : Activity() {
     private data class AppEntry(
         val resolveInfo: ResolveInfo,
         val component: ComponentName,
-        val label: String
+        val label: String,
+        val descriptor: AppDescriptor
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,7 +147,12 @@ class MainActivity : Activity() {
     private fun renderApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
-        val apps = cachedApps.filter { it.label.contains(searchQuery, ignoreCase = true) }
+        val appsById = cachedApps.associateBy { it.descriptor.id }
+        val apps = AppCatalogPolicy.filterAndSort(
+            apps = cachedApps.map { it.descriptor },
+            query = searchQuery,
+            favoriteIds = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())?.toSet().orEmpty()
+        ).mapNotNull { appsById[it.id] }
         val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
             ?.toSet().orEmpty()
         container.removeAllViews()
@@ -155,12 +164,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val ordered = apps.sortedWith(
-            compareByDescending<AppEntry> { favorites.contains(it.component.flattenToString()) }
-                .thenBy { it.label.lowercase() }
-        )
-
-        ordered.chunked(4).forEach { group ->
+        apps.chunked(4).forEach { group ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             group.forEach { app ->
                 val key = app.component.flattenToString()
@@ -233,7 +237,14 @@ class MainActivity : Activity() {
                 AppEntry(
                     resolveInfo = info,
                     component = ComponentName(info.activityInfo.packageName, info.activityInfo.name),
-                    label = info.loadLabel(packageManager).toString()
+                    label = info.loadLabel(packageManager).toString(),
+                    descriptor = AppDescriptor(
+                        id = ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString(),
+                        packageName = info.activityInfo.packageName,
+                        activityName = info.activityInfo.name,
+                        title = info.loadLabel(packageManager).toString(),
+                        category = AppCategoryClassifier.classify(info.activityInfo.packageName)
+                    )
                 )
             }
             .distinctBy { it.component.flattenToString() }
