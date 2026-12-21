@@ -139,7 +139,7 @@ class MainActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP))
             background = rounded(surface, dp(AuraDesignTokens.Spacing.XS_DP)).apply {
-                setStroke(dp(1), themePalette.borderSubtle)
+                setStroke(dp(AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP), themePalette.borderSubtle)
             }
             contentDescription = "Buscar aplicaciones instaladas"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -152,7 +152,7 @@ class MainActivity : Activity() {
             })
         }
         root.addView(searchInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(10f) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
@@ -261,7 +261,7 @@ class MainActivity : Activity() {
         if (apps.isEmpty()) {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
-            container.addView(label(message, 14f, muted, false))
+            container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
             return
         }
 
