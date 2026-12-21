@@ -92,10 +92,13 @@ class AudioTrackRouteMonitor(
         }
     }
 
+    /**
+     * Serialize snapshot delivery with close(): once close() returns, no
+     * in-flight callback can still publish a stale route to the consumer.
+     */
+    @Synchronized
     private fun publishSnapshot() {
-        synchronized(this) {
-            if (!started || closed) return
-        }
+        if (!started || closed) return
         val snapshot = try {
             source.snapshot()
         } catch (_: RuntimeException) {

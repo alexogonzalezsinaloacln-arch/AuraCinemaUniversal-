@@ -16,7 +16,11 @@ class AudioTrackRouteMonitorTest {
         var addCalls = 0
         var removeCalls = 0
         var failAdd = false
-        override fun snapshot(): AudioRouteSnapshot? = current
+        var failSnapshot = false
+        override fun snapshot(): AudioRouteSnapshot? {
+            if (failSnapshot) error("snapshot failed")
+            return current
+        }
         override fun addListener(listener: () -> Unit) {
             addCalls++
             if (failAdd) error("registration failed")
@@ -80,6 +84,33 @@ class AudioTrackRouteMonitorTest {
         assertTrue(monitor.start())
         assertEquals(1, received.size)
         assertNull(received.single())
+        monitor.close()
+    }
+
+    @Test fun snapshotFailurePublishesUnknownRouteWithoutStoppingMonitor() {
+        val source = FakeSource().apply { failSnapshot = true }
+        val received = mutableListOf<AudioRouteSnapshot?>()
+        val monitor = AudioTrackRouteMonitor(source) { received.add(it) }
+        assertTrue(monitor.start())
+        assertEquals(listOf(null), received)
+        source.failSnapshot = false
+        source.current = route("after-recovery", AudioRouteType.BLUETOOTH)
+        source.emit()
+        assertEquals(route("after-recovery", AudioRouteType.BLUETOOTH), received.last())
+        monitor.close()
+    }
+
+    @Test fun consumerFailureDoesNotBreakSubsequentRouteUpdates() {
+        val source = FakeSource()
+        var deliveries = 0
+        val monitor = AudioTrackRouteMonitor(source) {
+            deliveries++
+            if (deliveries == 1) error("consumer failure")
+        }
+        assertTrue(monitor.start())
+        source.current = route("after-consumer-error", AudioRouteType.BLUETOOTH)
+        source.emit()
+        assertEquals(2, deliveries)
         monitor.close()
     }
 
