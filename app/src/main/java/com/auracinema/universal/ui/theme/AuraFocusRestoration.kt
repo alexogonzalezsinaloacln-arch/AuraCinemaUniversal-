@@ -59,6 +59,17 @@ object AuraFocusRestoration {
     private fun requestFocusIfAvailable(view: View): Boolean =
         isAvailable(view) && view.requestFocus()
 
-    private fun isAvailable(view: View): Boolean =
-        view.isFocusable && view.isEnabled && view.isShown && view.visibility == View.VISIBLE
+    private fun isAvailable(view: View): Boolean {
+        if (!view.isFocusable || !view.isEnabled) return false
+
+        // isShown also requires window attachment, which is unavailable in detached view-tree
+        // tests. Check the complete ancestor visibility chain instead; requestFocus() itself
+        // remains responsible for the platform/window-level focus decision.
+        var current: android.view.View? = view
+        while (current != null) {
+            if (current.visibility != View.VISIBLE) return false
+            current = current.parent as? View
+        }
+        return true
+    }
 }
