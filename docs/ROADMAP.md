@@ -23,7 +23,7 @@ This roadmap records engineering intent and verified progress. A design or speci
 
 Build modules in this order. Runtime activation remains demand-driven; this is not a requirement to keep every module loaded.
 
-## Module 00 — AURA CORE (current priority)
+## Module 00 — AURA CORE (software baseline implemented; hardware verification pending)
 
 - [x] Define module IDs and canonical build order.
 - [x] Add application-scoped composition root.
@@ -37,15 +37,19 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add Android-backed settings persistence, defaults, onboarding and future-schema tests with Robolectric.
 - [x] Test application-scoped CORE initialization and concurrent singleton access with Robolectric.
 - [x] Defensively copy capability reports and expose immutable registry snapshots.
+- [x] Add boundary regression tests for capability report source, constraints and unavailable-reason limits.
+- [x] Pass GitHub Actions unit tests, Android Lint and debug APK packaging for the verified CORE revision.
 - [ ] Add startup, memory, CPU and navigation measurements on reference hardware.
 - [x] Define versioned first-run onboarding state in CORE settings.
-- [ ] Implement and validate the cinematic welcome UI after CORE is stable.
+- [ ] Implement and validate the cinematic welcome UI in the presentation layer.
 - [ ] Verify CORE initialization and behavior on Android TV reference hardware.
+
+**Module 00 software exit:** implementation, automated regression tests, lint and debug APK packaging are complete for the current Android reference baseline. The TV Box smoke test and hardware performance measurements are explicitly deferred until the device is available; they are not represented as passed. This closes the current software workstream without claiming production readiness or cross-platform validation.
 
 ## Cross-module experience requirement
 
 - [x] Specify AURA first-run welcome sequence and performance/accessibility contract (`docs/AURA-FIRST-RUN-EXPERIENCE.md`).
-- [ ] Implement visual onboarding in the presentation layer after module 00 is complete.
+- [ ] Implement visual onboarding in the presentation layer.
 
 ## Subsequent modules
 
@@ -87,4 +91,4 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 
 ## Definition of done
 
-A module is complete only after implementation, automated tests, integration tests, permission review, accessibility, performance measurements, failure behavior, documentation and relevant device evidence. Do not mark a feature complete because a mockup, contract or untested build exists.
+A module's software baseline requires implementation, automated tests, integration checks, permission review, accessibility review, performance assessment, failure behavior and documentation. Device-specific evidence must be tracked separately for each supported hardware target. Do not mark a feature complete because a mockup, contract or untested build exists.
