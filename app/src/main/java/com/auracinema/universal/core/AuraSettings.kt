@@ -11,6 +11,19 @@ class AuraSettings(context: Context) {
     private val preferences: SharedPreferences =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
+    init {
+        val storedVersion = preferences.getInt(KEY_SCHEMA_VERSION, 0)
+        val migrationTarget = AuraSettingsSchemaMigration.targetVersion(
+            storedVersion = storedVersion,
+            currentVersion = SCHEMA_VERSION
+        )
+        if (migrationTarget != null) {
+            // Version 0 had no schema marker; its existing keys remain valid in v1.
+            // Future schema versions are never downgraded or rewritten.
+            preferences.edit().putInt(KEY_SCHEMA_VERSION, migrationTarget).apply()
+        }
+    }
+
     var themeId: String
         get() = preferences.getString(KEY_THEME, DEFAULT_THEME) ?: DEFAULT_THEME
         set(value) {
@@ -50,11 +63,20 @@ class AuraSettings(context: Context) {
         const val SCHEMA_VERSION = 1
         const val CURRENT_ONBOARDING_VERSION = 1
         private const val PREFERENCES_NAME = "aura_core_settings_v1"
+        private const val KEY_SCHEMA_VERSION = "settings_schema_version"
         private const val KEY_THEME = "theme_id"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
         private const val KEY_ANIMATIONS = "animations_enabled"
         private const val KEY_SCREENSAVER = "screensaver_enabled"
         private const val KEY_ONBOARDING_COMPLETED_VERSION = "onboarding_completed_version"
         private const val DEFAULT_THEME = "cinema_gold"
+    }
+}
+
+/** Pure version policy so migration decisions can be unit-tested without Android runtime APIs. */
+internal object AuraSettingsSchemaMigration {
+    fun targetVersion(storedVersion: Int, currentVersion: Int): Int? {
+        require(currentVersion >= 1) { "Current schema version must be positive." }
+        return if (storedVersion < currentVersion) currentVersion else null
     }
 }
