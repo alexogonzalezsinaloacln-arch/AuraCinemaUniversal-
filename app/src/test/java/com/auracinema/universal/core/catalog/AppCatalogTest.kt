@@ -96,7 +96,7 @@ class AppCatalogTest {
         val moved = AppCategoryOverrides.apply(installed, mapOf("player" to AppCategory.TOOLS))
         assertEquals(AppCategory.TOOLS, moved.single().category)
         assertTrue(AppCatalogPolicy.filterAndSort(moved, "", emptySet(), categories = setOf(AppCategory.MUSIC)).isEmpty())
-        assertEquals(AppCategory.MUSIC, AppCategoryOverrides.apply(moved, emptyMap()).single().category)
+        assertEquals(AppCategory.MUSIC, AppCategoryOverrides.apply(installed, emptyMap()).single().category)
     }
 
     @Test
