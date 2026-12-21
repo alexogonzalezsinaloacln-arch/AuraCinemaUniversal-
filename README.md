@@ -4,7 +4,7 @@
 
 AURA CINEMA is a multi-brand, multi-platform product initiative. It is not limited to Xiaomi, Android TV, or Google TV. The project aims to provide a premium, configurable cinema interface while respecting the capabilities, security model, performance limits, and media pipeline of each supported device.
 
-> **Project status:** Early Android TV reference-client prototype. The latest verified revision (`0bd4ced68323ee5aae4886903fd92f2afebcea65`) passed unit tests, Android Lint, and debug APK packaging in GitHub Actions. The APK is a development artifact, not a production release. On-device validation remains pending; this is not a production launcher.
+> **Project status:** Early Android TV reference-client prototype. The AURA CORE software baseline is implemented. Revision `e83fc7fad3ffe7839dcd35d3ada6f5a721cf322b` passed unit tests, Android Lint, and debug APK packaging in GitHub Actions. Its debug APK is a development artifact, not a production release. Phone-based smoke testing and Android TV reference-device validation remain pending; this is not a production launcher.
 
 ## Product principles
 
@@ -46,11 +46,12 @@ The first reference client is Android TV / Google TV, including validation on th
 | Area | Status |
 |---|---|
 | Product and architecture baseline | Documented |
+| AURA CORE software foundation | Implemented; automated tests, lint and debug APK packaging passed |
 | Android TV / Google TV client | Early launcher shell and scoped app-discovery prototype; physical-device validation pending |
 | Universal platform adapters | Planned |
 | AURA AUDIO ENGINE | Requirements documented; not implemented |
 | Cloud/backend services | Not implemented |
-| Automated tests and CI | Latest recorded revision passed unit tests, Android Lint, and debug APK packaging in GitHub Actions |
+| Automated tests and CI | Passing for the latest verified AURA CORE revision |
 | Release signing and update pipeline | Not configured |
 | Production readiness | Not established |
 
