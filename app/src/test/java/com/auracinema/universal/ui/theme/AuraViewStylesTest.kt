@@ -12,14 +12,14 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class AuraViewStylesTest {
     @Test
-    fun focusableTileUsesSemanticRestingAndFocusedSurfaces() {
+    fun focusableTileUsesTheSelectedThemePalette() {
         val context = RuntimeEnvironment.getApplication()
-        val resting = AuraViewStyles.focusableTile(context, focused = false)
-        val focused = AuraViewStyles.focusableTile(context, focused = true)
+        val resting = AuraViewStyles.focusableTile(context, focused = false, palette = AuraThemes.GRAPHITE)
+        val focused = AuraViewStyles.focusableTile(context, focused = true, palette = AuraThemes.GRAPHITE)
 
         assertTrue(resting is GradientDrawable)
-        assertEquals(AuraDesignTokens.Colors.SURFACE, resting.color?.defaultColor)
-        assertEquals(AuraDesignTokens.Colors.SURFACE_FOCUSED, focused.color?.defaultColor)
+        assertEquals(AuraThemes.GRAPHITE.surface, resting.color?.defaultColor)
+        assertEquals(AuraThemes.GRAPHITE.surfaceFocused, focused.color?.defaultColor)
         assertEquals(
             AuraDesignTokens.Shape.TILE_RADIUS_DP * context.resources.displayMetrics.density,
             resting.cornerRadius,

@@ -22,17 +22,20 @@ import com.auracinema.universal.core.catalog.AppDescriptor
 import com.auracinema.universal.media.NowPlayingWidget
 import com.auracinema.universal.ui.theme.AuraDesignTokens
 import com.auracinema.universal.ui.theme.AuraViewStyles
+import com.auracinema.universal.ui.theme.AuraThemePalette
+import com.auracinema.universal.ui.theme.AuraThemes
 
 /**
  * Lightweight Android TV launcher foundation.
  * The original system launcher and system components remain untouched.
  */
 class MainActivity : Activity() {
-    private val gold = AuraDesignTokens.Colors.GOLD
-    private val background = AuraDesignTokens.Colors.BACKGROUND
-    private val surface = AuraDesignTokens.Colors.SURFACE
-    private val foreground = AuraDesignTokens.Colors.TEXT_PRIMARY
-    private val muted = AuraDesignTokens.Colors.TEXT_SECONDARY
+    private var themePalette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+    private val gold: Int get() = themePalette.gold
+    private val background: Int get() = themePalette.background
+    private val surface: Int get() = themePalette.surface
+    private val foreground: Int get() = themePalette.textPrimary
+    private val muted: Int get() = themePalette.textSecondary
     private var cachedApps: List<AppEntry> = emptyList()
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
@@ -51,6 +54,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val themeId = getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE)
+            .getString(KEY_SELECTED_THEME, AuraThemes.CINEMA_GOLD.id)
+        themePalette = AuraThemes.fromId(themeId)
         window.statusBarColor = background
         window.navigationBarColor = background
         @Suppress("DEPRECATION")
@@ -96,6 +102,9 @@ class MainActivity : Activity() {
         header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         header.addView(label("UNIVERSAL  •  ${BuildConfig.VERSION_NAME}", AuraDesignTokens.Typography.LABEL_SP + 1f, gold, true))
         root.addView(header)
+        root.addView(buildThemePicker(), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) })
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -127,7 +136,7 @@ class MainActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP))
             background = rounded(surface, dp(8)).apply {
-                setStroke(dp(1), Color.rgb(58, 60, 64))
+                setStroke(dp(1), themePalette.borderSubtle)
             }
             contentDescription = "Buscar aplicaciones instaladas"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -158,9 +167,54 @@ class MainActivity : Activity() {
 
         root.addView(label("AURA CINEMA  •  EDICIÓN FUNDACIONAL", 10f, Color.GRAY, false).apply {
             gravity = Gravity.END
+            setTextColor(muted)
             setPadding(0, dp(10), 0, 0)
         })
         return root
+    }
+
+    private fun buildThemePicker(): View {
+        val selector = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            contentDescription = "Selector de tema visual"
+        }
+        selector.addView(label("TEMA", AuraDesignTokens.Typography.LABEL_SP, muted, true).apply {
+            setPadding(0, 0, dp(10), 0)
+        })
+        AuraThemes.ALL.forEach { option ->
+            val selected = option.id == themePalette.id
+            val chip = TextView(this).apply {
+                text = option.name
+                textSize = 12f
+                typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (selected) option.gold else option.textSecondary)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = rounded(
+                    if (selected) option.surfaceFocused else option.surface,
+                    dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
+                ).apply {
+                    setStroke(
+                        dp(if (selected) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                        if (selected) option.focusOutline else option.borderSubtle
+                    )
+                }
+                isFocusable = true
+                isClickable = true
+                contentDescription = "Cambiar tema a ${option.name}${if (selected) ", seleccionado" else ""}"
+                setOnClickListener {
+                    getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE).edit()
+                        .putString(KEY_SELECTED_THEME, option.id)
+                        .apply()
+                    recreate()
+                }
+            }
+            selector.addView(chip, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+            ).apply { marginEnd = dp(8) })
+        }
+        return selector
     }
 
     private fun refreshApps() {
@@ -197,7 +251,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     setPadding(dp(8), dp(10), dp(8), dp(10))
-                    background = AuraViewStyles.focusableTile(this@MainActivity, focused = false)
+                    background = AuraViewStyles.focusableTile(this@MainActivity, focused = false, palette = themePalette)
                     isFocusable = true
                     isClickable = true
                     isLongClickable = true
@@ -213,7 +267,7 @@ class MainActivity : Activity() {
                         true
                     }
                     setOnFocusChangeListener { view, focused ->
-                        view.background = AuraViewStyles.focusableTile(this@MainActivity, focused)
+                        view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
                         val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
                         view.animate().scaleX(targetScale).scaleY(targetScale)
                             .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
@@ -305,5 +359,7 @@ class MainActivity : Activity() {
     companion object {
         private const val CONTENT_ID = 0x00A001
         private const val KEY_FAVORITES = "favorite_components"
+        private const val THEME_PREFERENCES = "aura_theme_preferences"
+        private const val KEY_SELECTED_THEME = "selected_theme"
     }
 }

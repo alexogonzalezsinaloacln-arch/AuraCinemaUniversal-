@@ -8,27 +8,24 @@ import android.graphics.drawable.GradientDrawable
  * Keeps focus treatment consistent without adding a UI framework dependency.
  */
 object AuraViewStyles {
-    /**
-     * Creates the standard focusable tile surface in its focused or resting state.
-     * The returned drawable is a fresh instance and can safely be assigned to a View.
-     */
-    fun focusableTile(context: Context, focused: Boolean): GradientDrawable {
+    /** Creates a fresh focusable tile surface using the active theme palette. */
+    fun focusableTile(
+        context: Context,
+        focused: Boolean,
+        palette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+    ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         fun dp(value: Float): Int = (value * density).toInt()
 
         return GradientDrawable().apply {
-            setColor(
-                if (focused) AuraDesignTokens.Colors.SURFACE_FOCUSED
-                else AuraDesignTokens.Colors.SURFACE
-            )
+            setColor(if (focused) palette.surfaceFocused else palette.surface)
             cornerRadius = dp(AuraDesignTokens.Shape.TILE_RADIUS_DP).toFloat()
             setStroke(
                 dp(
                     if (focused) AuraDesignTokens.Focus.BORDER_WIDTH_DP
                     else AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP
                 ),
-                if (focused) AuraDesignTokens.Colors.FOCUS_OUTLINE
-                else AuraDesignTokens.Colors.BORDER_SUBTLE
+                if (focused) palette.focusOutline else palette.borderSubtle
             )
         }
     }
