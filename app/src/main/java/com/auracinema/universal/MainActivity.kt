@@ -26,6 +26,7 @@ import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraDpadNavigation
 import com.auracinema.universal.ui.theme.AuraMotion
+import com.auracinema.universal.ui.theme.AuraFocusRestoration
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
     private var themeChipViews: List<View> = emptyList()
     private var appTileViews: List<View> = emptyList()
     private var nowPlayingWidget: NowPlayingWidget? = null
+    private var pendingFocusSnapshot: AuraFocusRestoration.Snapshot? = null
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -68,6 +70,9 @@ class MainActivity : Activity() {
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(buildHome())
+        if (savedInstanceState != null) {
+            pendingFocusSnapshot = AuraFocusRestoration.Snapshot(savedInstanceState.getString(STATE_FOCUS_TAG), savedInstanceState.getInt(STATE_FOCUS_ID, View.NO_ID))
+        }
     }
 
     override fun onStart() {
@@ -76,13 +81,28 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        pendingFocusSnapshot = window.decorView.findViewById<View>(android.R.id.content)?.let(AuraFocusRestoration::capture) ?: pendingFocusSnapshot
         nowPlayingWidget?.stopObserving()
         super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingFocusSnapshot?.let { snapshot ->
+            snapshot.stableTag?.let { outState.putString(STATE_FOCUS_TAG, it) }
+            outState.putInt(STATE_FOCUS_ID, snapshot.viewId)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
         super.onResume()
         refreshApps()
+        window.decorView.post {
+            val root = findViewById<View>(android.R.id.content) ?: return@post
+            val fallback = appTileViews + listOfNotNull(searchInput) + themeChipViews
+            AuraFocusRestoration.restore(root, pendingFocusSnapshot, fallback)
+            pendingFocusSnapshot = null
+        }
     }
 
     private fun buildHome(): View {
@@ -423,5 +443,7 @@ class MainActivity : Activity() {
         private const val KEY_FAVORITES = "favorite_components"
         private const val THEME_PREFERENCES = "aura_theme_preferences"
         private const val KEY_SELECTED_THEME = "selected_theme"
+        private const val STATE_FOCUS_TAG = "aura_focus_tag"
+        private const val STATE_FOCUS_ID = "aura_focus_id"
     }
 }
