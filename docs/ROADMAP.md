@@ -64,6 +64,10 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Honor the Android system animator setting for focus scaling; add deterministic duration-policy regression tests.
 - [x] Expand semantic typography/spacing token consumption across the Android reference home shell (hero, sections, app tiles, controls and supporting text).
 - [x] Add shared elevated-card and focusable-control surfaces; apply active theme and semantic tokens to Now Playing and theme chips.
+- [x] Apply the shared focusable-control surface, active theme and reduced-motion-aware focus response to app search.
+- [x] Apply dedicated semantic spacing tokens and a unified accessible parent action to application tiles.
+- [x] Connect theme chips → search → application grid with explicit D-pad links, including the empty-results state.
+- [x] Add Robolectric tests for home focus traversal and search/app-tile token contracts (execution pending).
 - [x] Add Robolectric coverage for Now Playing visibility, theme palette, 48 dp remote targets and shared control/card styling (execution pending).
 - [ ] Complete remaining cross-screen typography/spacing rollout and device accessibility review on supported TV sizes and hardware.
 
