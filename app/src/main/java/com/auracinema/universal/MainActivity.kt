@@ -163,7 +163,7 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        nowPlayingWidget = NowPlayingWidget(this)
+        nowPlayingWidget = NowPlayingWidget(this, themePalette)
         root.addView(nowPlayingWidget, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
@@ -195,29 +195,17 @@ class MainActivity : Activity() {
                 setTextColor(if (selected) option.gold else option.textSecondary)
                 gravity = Gravity.CENTER
                 setPadding(dp(AuraDesignTokens.Spacing.SM_DP), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.SM_DP), dp(AuraDesignTokens.Spacing.XS_DP))
-                background = rounded(
-                    if (selected) option.surfaceFocused else option.surface,
-                    dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
-                ).apply {
-                    setStroke(
-                        dp(if (selected) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
-                        if (selected) option.focusOutline else option.borderSubtle
-                    )
-                }
+                background = AuraViewStyles.focusableControl(
+                    this@MainActivity, focused = false, palette = option, selected = selected
+                )
                 isFocusable = true
                 isClickable = true
                 contentDescription = "Cambiar tema a ${option.name}${if (selected) ", seleccionado" else ""}"
                 setOnFocusChangeListener { view, focused ->
                     val emphasized = selected || focused
-                    view.background = rounded(
-                        if (emphasized) option.surfaceFocused else option.surface,
-                        dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
-                    ).apply {
-                        setStroke(
-                            dp(if (focused || selected) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
-                            if (focused || selected) option.focusOutline else option.borderSubtle
-                        )
-                    }
+                    view.background = AuraViewStyles.focusableControl(
+                        this@MainActivity, focused = focused, palette = option, selected = selected
+                    )
                     val focusedChip = view as TextView
                     focusedChip.setTextColor(if (emphasized) option.gold else option.textSecondary)
                     focusedChip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
