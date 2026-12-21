@@ -61,7 +61,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add automated palette-contrast and focus/target-token regression tests.
 - [x] Add user-selectable theme definitions (Cinema Gold, Graphite, High Contrast) and persistence.
 - [x] Add reusable native focus-navigation helpers and explicit D-pad links for theme chips and app tiles; automated navigation tests cover complete and partial rows.
-- [ ] Complete typography/spacing rollout, reduced-motion behavior and device accessibility review.
+- [x] Honor the Android system animator setting for focus scaling; add deterministic duration-policy regression tests.
+- [ ] Complete typography/spacing rollout and device accessibility review on supported TV sizes and hardware.
 
 ### 02 — AURA HOME
 - [ ] Hero area, favorites, navigation and responsive TV layout.
