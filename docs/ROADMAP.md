@@ -103,8 +103,10 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add DSP admission policy blocking encoded/unknown signals and unverified or mismatched processing scopes.
 - [x] Add JVM regression tests for disconnected routes, PCM boundaries, scope isolation and invalid capability reports.
 - [ ] Implement Android public-API capability adapter.
-- [ ] Integrate the AudioTrack route inspector after review and CI (implementation is in PR review).
-- [ ] Integrate the opt-in Android Equalizer session wrapper after CI review.
+- [x] Integrate the Android AudioTrack route inspector after PR #23 CI passed; hardware behavior remains unverified.
+- [x] Add the opt-in Android Equalizer session wrapper after PR #24 CI passed; runtime attachment to an AURA playback session remains pending.
+- [ ] Integrate the lifecycle-bound AudioTrack route-change monitor (PR #25 under CI review).
+- [ ] Implement Android public-API capability reporting for actual AURA-owned playback sessions.
 - [ ] Implement preamp/limiter only where supported, with lifecycle-safe release.
 - [ ] Measure Bluetooth, AUX, USB and HDMI routes on supported hardware; validate codec and passthrough claims.
 
