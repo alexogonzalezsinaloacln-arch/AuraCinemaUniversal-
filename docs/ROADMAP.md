@@ -73,7 +73,11 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 
 ### 03 — AURA APP CATALOG
 - [x] Platform-neutral app descriptor and Android discovery foundation.
-- [ ] Full catalog UI, categories, filtering and compatibility evidence.
+- [x] Reuse package ID and visible app label to classify known media apps without guessing unknown apps.
+- [x] Correct Poweramp classification to Music and add SmartTube video-player classification.
+- [x] Add regression coverage for known packages, label fallback and unknown-app safety.
+- [ ] Complete user-editable categories and full catalog UI.
+- [ ] Verify package IDs for user-reported apps (including Tizen Cobalto) from actual device inventory; unknown IDs remain Other until confirmed.
 - [ ] Official-store discovery and safe launch/install handoffs.
 
 ### 04 — AURA MEDIA ENGINE

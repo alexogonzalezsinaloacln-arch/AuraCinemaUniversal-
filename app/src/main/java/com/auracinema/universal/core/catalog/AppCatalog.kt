@@ -20,7 +20,10 @@ data class AppDescriptor(
 enum class AppSource { INSTALLED, OFFICIAL_STORE, VERIFIED_EXTERNAL }
 enum class AppCategory { STREAMING, MUSIC, VIDEO_PLAYER, SMART_HOME, GAMES, TOOLS, OTHER }
 
-/** Package classification is a UI hint only, never a compatibility guarantee. */
+/**
+ * Classification is a best-effort catalog hint, not a compatibility or safety guarantee.
+ * Unknown apps deliberately remain OTHER instead of being guessed into a feature category.
+ */
 object AppCategoryClassifier {
     private val packageCategories = mapOf(
         "com.netflix.ninja" to AppCategory.STREAMING,
@@ -33,21 +36,49 @@ object AppCategoryClassifier {
         "com.spotify.tv.android" to AppCategory.MUSIC,
         "com.spotify.music" to AppCategory.MUSIC,
         "com.amazon.mp3" to AppCategory.MUSIC,
+        "com.maxmpz.audioplayer" to AppCategory.MUSIC,
         "com.google.android.youtube.tvmusic" to AppCategory.MUSIC,
         "com.google.android.youtube.tv" to AppCategory.VIDEO_PLAYER,
+        "com.teamsmart.videomanager.tv" to AppCategory.VIDEO_PLAYER,
         "com.plexapp.android" to AppCategory.VIDEO_PLAYER,
         "org.xbmc.kodi" to AppCategory.VIDEO_PLAYER,
         "com.google.android.apps.chromecast.app" to AppCategory.SMART_HOME,
         "com.amazon.dee.app" to AppCategory.SMART_HOME
     )
 
-    fun classify(packageName: String): AppCategory =
-        packageCategories[packageName] ?: when {
-            packageName.contains("game", ignoreCase = true) -> AppCategory.GAMES
-            packageName.contains("poweramp", ignoreCase = true) ||
-                packageName.contains("vlc", ignoreCase = true) -> AppCategory.VIDEO_PLAYER
+    fun classify(packageName: String, appLabel: String? = null): AppCategory {
+        val normalizedPackage = packageName.trim().lowercase()
+        packageCategories[normalizedPackage]?.let { return it }
+
+        val packageHint = when {
+            "poweramp" in normalizedPackage || "audioplayer" in normalizedPackage ||
+                "spotify" in normalizedPackage || "deezer" in normalizedPackage ||
+                "tidal" in normalizedPackage || "music" in normalizedPackage -> AppCategory.MUSIC
+            "smarttube" in normalizedPackage || "youtube" in normalizedPackage ||
+                "vlc" in normalizedPackage || "video" in normalizedPackage ||
+                "plex" in normalizedPackage || "kodi" in normalizedPackage -> AppCategory.VIDEO_PLAYER
+            "netflix" in normalizedPackage || "disney" in normalizedPackage ||
+                "primevideo" in normalizedPackage || "stream" in normalizedPackage -> AppCategory.STREAMING
+            "game" in normalizedPackage -> AppCategory.GAMES
+            else -> null
+        }
+        if (packageHint != null) return packageHint
+
+        val normalizedLabel = appLabel.orEmpty().trim().lowercase()
+        return when {
+            normalizedLabel.contains("poweramp") || normalizedLabel.contains("spotify") ||
+                normalizedLabel.contains("deezer") || normalizedLabel.contains("tidal") ||
+                normalizedLabel == "music" || normalizedLabel.contains("música") -> AppCategory.MUSIC
+            normalizedLabel.contains("smarttube") || normalizedLabel == "vlc" ||
+                normalizedLabel.contains("video player") || normalizedLabel == "kodi" ||
+                normalizedLabel == "plex" -> AppCategory.VIDEO_PLAYER
+            normalizedLabel.contains("netflix") || normalizedLabel.contains("disney+") ||
+                normalizedLabel.contains("prime video") || normalizedLabel.contains("streaming") ->
+                AppCategory.STREAMING
+            normalizedLabel.contains("game") || normalizedLabel.contains("juego") -> AppCategory.GAMES
             else -> AppCategory.OTHER
         }
+    }
 }
 
 /** Deterministic search, de-duplication, and favorite ordering shared by clients. */
