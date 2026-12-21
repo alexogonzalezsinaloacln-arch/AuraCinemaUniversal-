@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
     private var themeChipViews: List<View> = emptyList()
+    private var appTileViews: List<View> = emptyList()
     private var nowPlayingWidget: NowPlayingWidget? = null
 
     private val favoritePreferences by lazy {
@@ -171,12 +172,7 @@ class MainActivity : Activity() {
         root.addView(searchInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
         ).apply { bottomMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
-        AuraDpadNavigation.connectHomeNavigation(
-            themeControls = themeChipViews,
-            searchField = searchInput!!,
-            appTiles = emptyList(),
-            columns = APP_GRID_COLUMNS
-        )
+        refreshHomeNavigation()
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
@@ -187,10 +183,13 @@ class MainActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        nowPlayingWidget = NowPlayingWidget(this, themePalette)
+        nowPlayingWidget = NowPlayingWidget(this, themePalette) {
+            refreshHomeNavigation()
+        }
         root.addView(nowPlayingWidget, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
+        refreshHomeNavigation()
 
         root.addView(label("AURA CINEMA  •  EDICIÓN FUNDACIONAL", AuraDesignTokens.Typography.FOOTNOTE_SP, Color.GRAY, false).apply {
             gravity = Gravity.END
@@ -271,16 +270,12 @@ class MainActivity : Activity() {
         container.removeAllViews()
 
         if (apps.isEmpty()) {
+            appTileViews = emptyList()
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
             container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
             searchInput?.let {
-                AuraDpadNavigation.connectHomeNavigation(
-                    themeControls = themeChipViews,
-                    searchField = it,
-                    appTiles = emptyList(),
-                    columns = APP_GRID_COLUMNS
-                )
+                refreshHomeNavigation()
             }
             return
         }
@@ -349,17 +344,23 @@ class MainActivity : Activity() {
             }
             container.addView(row)
         }
-        searchInput?.let {
-            AuraDpadNavigation.connectHomeNavigation(
-                themeControls = themeChipViews,
-                searchField = it,
-                appTiles = appTiles,
-                columns = APP_GRID_COLUMNS
-            )
-        }
+        appTileViews = appTiles
+        refreshHomeNavigation()
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
         if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
+    }
+
+    private fun refreshHomeNavigation() {
+        val search = searchInput ?: return
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = themeChipViews,
+            searchField = search,
+            appTiles = appTileViews,
+            columns = APP_GRID_COLUMNS,
+            bottomControls = nowPlayingWidget?.takeIf { it.visibility == View.VISIBLE }
+                ?.focusableControls().orEmpty()
+        )
     }
 
     private fun discoverApps(): List<AppEntry> {

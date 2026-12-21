@@ -67,6 +67,9 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Apply the shared focusable-control surface, active theme and reduced-motion-aware focus response to app search.
 - [x] Apply dedicated semantic spacing tokens and a unified accessible parent action to application tiles.
 - [x] Connect theme chips → search → application grid with explicit D-pad links, including the empty-results state.
+- [x] Extend the home D-pad graph into visible, enabled Now Playing transport controls, including per-column handoff from a partial final app row and direct search-to-media movement when no apps match.
+- [x] Rebuild home focus links when Now Playing capabilities or visible transport controls change.
+- [ ] Execute the new Robolectric regression tests for app-grid-to-media focus handoff and dynamic control availability in CI.
 - [x] Add Robolectric tests for home focus traversal and search/app-tile token contracts (execution pending).
 - [x] Add Robolectric coverage for Now Playing visibility, theme palette, 48 dp remote targets and shared control/card styling (execution pending).
 - [ ] Complete remaining cross-screen typography/spacing rollout and device accessibility review on supported TV sizes and hardware.

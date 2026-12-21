@@ -58,7 +58,8 @@ object AuraDpadNavigation {
         themeControls: List<View>,
         searchField: View,
         appTiles: List<View>,
-        columns: Int
+        columns: Int,
+        bottomControls: List<View> = emptyList()
     ) {
         require(columns > 0) { "columns must be greater than zero" }
         connectLinear(themeControls)
@@ -70,8 +71,24 @@ object AuraDpadNavigation {
         } else {
             searchField.nextFocusUpId = View.NO_ID
         }
-        searchField.nextFocusDownId = appTiles.firstOrNull()?.let(::ensureId) ?: View.NO_ID
+        val firstBottomControl = bottomControls.firstOrNull()?.let(::ensureId)
+        searchField.nextFocusDownId = appTiles.firstOrNull()?.let(::ensureId)
+            ?: firstBottomControl ?: View.NO_ID
         connectGrid(appTiles, columns = columns, upBoundaryId = searchId)
+        connectLinear(bottomControls)
+        if (firstBottomControl != null && appTiles.isNotEmpty()) {
+            val lastRowStart = ((appTiles.size - 1) / columns) * columns
+            val lastRow = appTiles.drop(lastRowStart)
+            lastRow.forEachIndexed { column, tile ->
+                tile.nextFocusDownId = ensureId(bottomControls[minOf(column, bottomControls.lastIndex)])
+            }
+            bottomControls.forEachIndexed { index, control ->
+                val matchingApp = lastRow.getOrNull(minOf(index, lastRow.lastIndex))
+                control.nextFocusUpId = matchingApp?.let(::ensureId) ?: searchId
+            }
+        } else if (firstBottomControl != null) {
+            bottomControls.forEach { it.nextFocusUpId = searchId }
+        }
     }
 
     private fun ensureId(view: View): Int {

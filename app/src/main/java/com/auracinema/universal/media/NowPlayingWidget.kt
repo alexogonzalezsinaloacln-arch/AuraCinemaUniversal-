@@ -11,11 +11,13 @@ import com.auracinema.universal.ui.theme.AuraMotion
 import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraViewStyles
+import com.auracinema.universal.ui.theme.AuraDpadNavigation
 
 /** Compact, theme-aware and remote-friendly Now Playing widget for AURA screens. */
 class NowPlayingWidget(
     context: Context,
-    private val palette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+    private val palette: AuraThemePalette = AuraThemes.CINEMA_GOLD,
+    private val onFocusableControlsChanged: (() -> Unit)? = null
 ) : LinearLayout(context) {
     private val title = TextView(context)
     private val subtitle = TextView(context)
@@ -87,6 +89,7 @@ class NowPlayingWidget(
         addView(previous, actionParams())
         addView(playPause, actionParams())
         addView(next, actionParams())
+        updateControlNavigation()
     }
 
     fun startObserving() {
@@ -101,10 +104,20 @@ class NowPlayingWidget(
         subscription = null
     }
 
+    /** Visible, enabled controls in their rendered left-to-right order. */
+    fun focusableControls(): List<View> =
+        listOf(previous, playPause, next).filter { it.visibility == View.VISIBLE && it.isEnabled }
+
+    private fun updateControlNavigation() {
+        AuraDpadNavigation.connectLinear(focusableControls())
+        onFocusableControlsChanged?.invoke()
+    }
+
     private fun render(session: MediaSessionSnapshot?) {
         latest = session
         if (session == null) {
             visibility = View.GONE
+            updateControlNavigation()
             return
         }
         visibility = View.VISIBLE
@@ -119,6 +132,7 @@ class NowPlayingWidget(
         next.visibility = if (session.canSkipNext) View.VISIBLE else View.GONE
         previous.isEnabled = session.canSkipPrevious
         next.isEnabled = session.canSkipNext
+        updateControlNavigation()
     }
 
     private fun actionButton(symbol: String, description: String) = TextView(context).apply {
