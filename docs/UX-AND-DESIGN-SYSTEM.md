@@ -1,8 +1,8 @@
 # AURA CINEMA — UX and Design System
 
-Status: Product/interaction specification v1.0.
+Status: Product/interaction specification v1.1; implementation baseline in progress.
 
-## Experience principles
+## Implemented design-token foundation (Module 01, partial)\n\nThe Android reference client now has a centralized, platform-neutral token contract at `app/src/main/java/com/auracinema/universal/ui/theme/AuraDesignTokens.kt`. It defines semantic Cinema Gold colors, spacing, minimum interactive-target size, corner radii, typography sizes and motion durations. The existing launcher shell consumes the semantic color tokens instead of maintaining its own duplicate palette. Automated tests check WCAG AA contrast (4.5:1) for primary and secondary text against the core surfaces, a 3:1 minimum for gold/focus indicators, and the 48 dp interactive-target baseline. This is a token foundation, not a complete component library or selectable theme system.\n\n## Experience principles
 - TV-first 10-foot interface; D-pad and voice/text alternatives.
 - Cinema Gold default: deep black, champagne gold, graphite. Themes and wallpapers remain configurable.
 - Clear hierarchy, readable typography, large focus targets, restrained motion.
