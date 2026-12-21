@@ -11,10 +11,10 @@ This roadmap records intent, not completed functionality. Dates and release prom
 - [ ] Define supported-device test matrix and acceptance criteria.
 
 ## Phase 1 — Android TV / Google TV reference client
-- [ ] Create minimal project/build structure and application shell.
+- [x] Create minimal project/build structure and application shell.
 - [ ] Implement remote-first navigation, focus restoration, and back behavior.
-- [ ] Enumerate and launch installed apps using supported APIs.
-- [ ] Add favorites, preferences, search entry point, clock, and optional weather integration.
+- [ ] Enumerate and launch installed apps using scoped package visibility (prototype implemented; device validation pending).
+- [ ] Add favorites, preferences, search entry point, clock, and optional weather integration (local favorites prototype implemented; remaining UI and device validation pending).
 - [ ] Validate coexistence with system launcher and essential OS services.
 - [ ] Measure startup, memory, CPU, and navigation latency on reference hardware.
 
