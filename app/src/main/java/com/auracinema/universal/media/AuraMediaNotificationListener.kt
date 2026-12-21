@@ -7,6 +7,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
+import java.util.Collections
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -31,7 +32,12 @@ fun interface MediaSessionObserver {
     fun onSessionsChanged(sessions: List<MediaSessionSnapshot>)
 }
 
-/** One shared session source for the global Now Playing widget. */
+/**
+ * One shared session source for the global Now Playing widget.
+ *
+ * Published snapshots are immutable and observer failures are isolated: a UI
+ * subscriber must never prevent another subscriber receiving media updates.
+ */
 object MediaSessionHub {
     private val observers = CopyOnWriteArraySet<MediaSessionObserver>()
     @Volatile private var latest: List<MediaSessionSnapshot> = emptyList()
@@ -39,7 +45,7 @@ object MediaSessionHub {
 
     fun observe(observer: MediaSessionObserver): AutoCloseable {
         observers.add(observer)
-        observer.onSessionsChanged(latest)
+        notifyObserver(observer, latest)
         return AutoCloseable { observers.remove(observer) }
     }
 
@@ -77,9 +83,18 @@ object MediaSessionHub {
         sessions: List<MediaSessionSnapshot>,
         controller: MediaController? = null
     ) {
-        latest = sessions
+        // Copy before publishing so a producer cannot mutate state after the call.
+        val stableSnapshot = Collections.unmodifiableList(ArrayList(sessions))
+        latest = stableSnapshot
         primaryController = controller
-        observers.forEach { observer -> observer.onSessionsChanged(sessions) }
+        observers.forEach { observer -> notifyObserver(observer, stableSnapshot) }
+    }
+
+    private fun notifyObserver(
+        observer: MediaSessionObserver,
+        sessions: List<MediaSessionSnapshot>
+    ) {
+        runCatching { observer.onSessionsChanged(sessions) }
     }
 }
 
