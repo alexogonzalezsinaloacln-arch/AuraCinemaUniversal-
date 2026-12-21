@@ -254,6 +254,8 @@ class AuraPlaybackSession private constructor(
         playWhenReady = false
         equalizer?.close()
         equalizer = null
+        audioFocus?.close()
+        audioFocus = null
         releasePlayerOnce()
         transition(AuraPlaybackState.ERROR)
     }

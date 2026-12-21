@@ -114,12 +114,19 @@ class AuraPlaybackSessionTest {
         assertFalse(fake.released)
     }
 
-    @Test fun playerErrorMovesSessionToErrorAndReleasesEffectsOnClose() {
+    @Test fun playerErrorMovesSessionToErrorAndAbandonsAudioFocus() {
         val fake = FakePlayer()
-        val session = open(fake)!!
+        val focus = FakeFocusPort()
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertTrue(session.play())
         fake.error!!.invoke(1, 2)
         assertEquals(AuraPlaybackState.ERROR, session.state())
         assertTrue(fake.released)
+        assertEquals(1, focus.abandonCalls)
         assertFalse(session.play())
         session.close()
         assertEquals(1, fake.releaseCalls)
