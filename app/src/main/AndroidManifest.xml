@@ -16,6 +16,7 @@
     </queries>
 
     <application
+        android:name=".AuraApplication"
         android:allowBackup="false"
         android:label="AURA CINEMA"
         android:theme="@android:style/Theme.Material.NoActionBar"
