@@ -116,6 +116,16 @@ class AuraPlaybackSession private constructor(
         }
     }
 
+    private fun pauseForTransientFocusLoss() {
+        if (currentState != AuraPlaybackState.PLAYING) return
+        try {
+            player.pause()
+            transition(AuraPlaybackState.PAUSED)
+        } catch (_: RuntimeException) {
+            fail()
+        }
+    }
+
     /** Sets the user's linear playback volume; focus ducking is applied on top. */
     @Synchronized
     fun setVolume(volume: Float): Boolean {
@@ -158,7 +168,7 @@ class AuraPlaybackSession private constructor(
                     resumeAfterTransientFocus = currentState == AuraPlaybackState.PLAYING
                     ducked = false
                     applyEffectiveVolume()
-                    if (resumeAfterTransientFocus) pause()
+                    if (resumeAfterTransientFocus) pauseForTransientFocusLoss()
                 }
                 AuraAudioFocusChange.LOSS_TRANSIENT_CAN_DUCK -> {
                     if (currentState == AuraPlaybackState.PLAYING) {

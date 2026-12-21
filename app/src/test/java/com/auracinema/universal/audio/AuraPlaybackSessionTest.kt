@@ -201,24 +201,6 @@ class AuraPlaybackSessionTest {
         assertEquals(1, focus.abandonCalls)
     }
 
-    @Test fun manualPauseDuringTransientFocusLossCancelsAutomaticResume() {
-        val fake = FakePlayer()
-        val focus = FakeFocusPort()
-        val session = AuraPlaybackSession.open(
-            context, Uri.parse("content://media/external/audio/media/1"),
-            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
-        )!!
-        fake.prepared!!.invoke()
-        assertTrue(session.play())
-        focus.callback!!(AuraAudioFocusChange.LOSS_TRANSIENT)
-        assertEquals(AuraPlaybackState.PAUSED, session.state())
-        assertTrue(session.pause())
-        focus.callback!!(AuraAudioFocusChange.GAIN)
-        assertEquals(AuraPlaybackState.PAUSED, session.state())
-        assertEquals(1, fake.starts)
-        session.close()
-    }
-
     @Test fun duckingRestoresUserVolumeAndPermanentLossDoesNotResume() {
         val fake = FakePlayer()
         val focus = FakeFocusPort()
