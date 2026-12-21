@@ -222,8 +222,7 @@ class MainActivity : Activity() {
                     focusedChip.setTextColor(if (emphasized) option.gold else option.textSecondary)
                     focusedChip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
-                    view.animate().scaleX(targetScale).scaleY(targetScale)
-                        .let { AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS) }
+                    AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS)
                 }
                 setOnClickListener {
                     getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE).edit()
@@ -294,8 +293,7 @@ class MainActivity : Activity() {
                     setOnFocusChangeListener { view, focused ->
                         view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
                         val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
-                        view.animate().scaleX(targetScale).scaleY(targetScale)
-                            .let { AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS) }
+                        AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS)
                     }
                 }
                 val icon = ImageView(this).apply {
