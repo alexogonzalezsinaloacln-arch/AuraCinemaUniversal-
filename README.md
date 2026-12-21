@@ -50,7 +50,7 @@ The first reference client is Android TV / Google TV, including validation on th
 | Universal platform adapters | Planned |
 | AURA AUDIO ENGINE | Requirements documented; not implemented |
 | Cloud/backend services | Not implemented |
-| Automated tests and CI | Android debug-build workflow configured; build validation pending |
+| Automated tests and CI | JVM capability tests and Android debug-build workflow configured; CI validation pending |
 | Release signing and update pipeline | Not configured |
 | Production readiness | Not established |
 
