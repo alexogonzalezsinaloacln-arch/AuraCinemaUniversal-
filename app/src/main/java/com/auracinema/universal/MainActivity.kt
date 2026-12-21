@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     private fun buildHome(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
             setPadding(dp(42), dp(24), dp(42), dp(20))
         }
 
@@ -154,7 +154,7 @@ class MainActivity : Activity() {
                 tile.addView(TextView(this).apply {
                     text = appName
                     textSize = 13f
-                    setTextColor(foreground)
+                    setTextColor(this@MainActivity.foreground)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     maxLines = 2
