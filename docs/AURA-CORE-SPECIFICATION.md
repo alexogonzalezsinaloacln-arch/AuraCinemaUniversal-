@@ -11,11 +11,11 @@ AURA CORE is the small, stable composition root shared by all feature modules. I
 1. Composition root: one process-wide instance created with application context; never retain an Activity, View or player surface.
 2. Module registry: register modules once, validate IDs and dependencies, activate only on demand, suspend inactive modules and release subscriptions/resources.
 3. Event bus: typed/versioned event names, bounded payloads, subscriber disposal and isolation so one optional module cannot crash others.
-4. Settings: versioned namespaced preferences, safe defaults, asynchronous writes and migration path.
+4. Settings: versioned namespaced preferences, safe defaults, asynchronous writes and explicit migration path. The current v0-to-v1 transition preserves existing keys and records a schema marker; newer stored schemas are never downgraded.
 5. Capability registry: report OS/vendor/experiment evidence separately; unknown means unavailable, never guess.
 6. Lifecycle: foreground UI modules follow host start/stop; long-running playback remains owned by the playback app/service or an explicitly designed AURA playback service.
-7. Diagnostics: structured module state, startup timings, failure reason and resource observations without collecting personal content.
-8. Resource policy: no polling by default; no global permanent timers; bounded caches; release listeners and references on stop.\n9. Diagnostics: bounded in-memory event history, operational metadata only, no persistence or background polling; callers must exclude personal content and secrets.
+7. Diagnostics: structured module state, startup timings, failure reason and resource observations without collecting personal content. The event history is bounded and in-memory only; callers must exclude personal content and secrets.
+8. Resource policy: no polling by default; no global permanent timers; bounded caches; release listeners and references on stop.
 9. Security boundary: no hidden accessibility, notification scraping, overlay permission or device-admin privileges. Every special access must be explained and user-granted.
 
 ## Non-responsibilities
@@ -48,7 +48,7 @@ The order is a build and dependency sequence, not a requirement that every modul
 
 ## Completion gate for module 00
 
-- Unit tests for dependency validation, lifecycle transitions, event subscription disposal, settings defaults/migration and capability evidence.
+- Unit tests for dependency validation, lifecycle transitions, event subscription disposal, settings defaults/migration policy and capability evidence.
 - Instrumentation test confirms a single application-scoped CORE instance.
 - Failure isolation: an optional module failure does not crash HOME or CORE.
 - No feature module is considered integrated merely because its specification exists.
