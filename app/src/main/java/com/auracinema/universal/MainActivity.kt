@@ -78,7 +78,12 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(this@MainActivity.background)
-            setPadding(\n                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),\n                dp(AuraDesignTokens.Spacing.LG_DP),\n                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),\n                dp(20f)\n            )
+            setPadding(
+                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),
+                dp(AuraDesignTokens.Spacing.LG_DP),
+                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),
+                dp(20f)
+            )
         }
 
         val header = LinearLayout(this).apply {
@@ -208,8 +213,9 @@ class MainActivity : Activity() {
                     }
                     setOnFocusChangeListener { view, focused ->
                         view.background = tileBackground(focused)
-                        view.scaleX = if (focused) 1.035f else 1f
-                        view.scaleY = if (focused) 1.035f else 1f
+                        val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
+                        view.animate().scaleX(targetScale).scaleY(targetScale)
+                            .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
                     }
                 }
                 val icon = ImageView(this).apply {
@@ -278,9 +284,14 @@ class MainActivity : Activity() {
     }
 
     private fun tileBackground(focused: Boolean): GradientDrawable {
-        val drawable = rounded(if (focused) Color.rgb(48, 42, 32) else surface, dp(10))
-        drawable.setStroke(dp(if (focused) 2 else 1),
-            if (focused) gold else Color.rgb(48, 50, 54))
+        val drawable = rounded(
+            if (focused) AuraDesignTokens.Colors.SURFACE_FOCUSED else surface,
+            dp(AuraDesignTokens.Shape.TILE_RADIUS_DP)
+        )
+        drawable.setStroke(
+            dp(if (focused) AuraDesignTokens.Focus.BORDER_WIDTH_DP else AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP),
+            if (focused) AuraDesignTokens.Colors.FOCUS_OUTLINE else AuraDesignTokens.Colors.BORDER_SUBTLE
+        )
         return drawable
     }
 
@@ -297,7 +308,9 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
 
-    private fun dp(value: Int): Int =
+    private fun dp(value: Int): Int = dp(value.toFloat())
+
+    private fun dp(value: Float): Int =
         (value * resources.displayMetrics.density).toInt()
 
     companion object {
