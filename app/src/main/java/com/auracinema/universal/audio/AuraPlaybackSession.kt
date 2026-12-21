@@ -46,6 +46,7 @@ class AuraPlaybackSession private constructor(
     private var playerReleased = false
     private var equalizer: AudioEqualizerSession? = null
     private var audioFocus: AuraAudioFocusController? = null
+    private var focusPort: AuraAudioFocusPort? = null
     private var resumeAfterTransientFocus = false
     private var userVolume = 1f
     private var ducked = false
@@ -84,8 +85,7 @@ class AuraPlaybackSession private constructor(
             return true
         }
         if (currentState == AuraPlaybackState.PLAYING) return true
-        val focus = audioFocus
-        if (focus != null && !focus.hasFocusRequest() && !focus.request()) return false
+        if (!acquireAudioFocusIfConfigured()) return false
         return try {
             if (currentState == AuraPlaybackState.COMPLETED) player.seekTo(0)
             player.start()
@@ -120,6 +120,16 @@ class AuraPlaybackSession private constructor(
         if (released || playerReleased || volume.isNaN() || volume < 0f || volume > 1f) return false
         userVolume = volume
         return applyEffectiveVolume()
+    }
+
+    private fun acquireAudioFocusIfConfigured(): Boolean {
+        val port = focusPort ?: return true
+        var controller = audioFocus
+        if (controller == null) {
+            controller = AuraAudioFocusController(port, ::handleAudioFocus)
+            audioFocus = controller
+        }
+        return controller.hasFocusRequest() || controller.request()
     }
 
     private fun applyEffectiveVolume(): Boolean = try {
@@ -285,9 +295,7 @@ class AuraPlaybackSession private constructor(
             if (uri.scheme !in setOf("content", "file", "android.resource")) return null
             val player = try { factory.create() } catch (_: RuntimeException) { return null }
             val session = AuraPlaybackSession(player, onStateChanged)
-            if (focusPort != null) {
-                session.audioFocus = AuraAudioFocusController(focusPort, session::handleAudioFocus)
-            }
+            session.focusPort = focusPort
             return try {
                 player.setOnPreparedListener(session::onPrepared)
                 player.setOnCompletionListener(session::onCompleted)

@@ -157,7 +157,9 @@ class AuraPlaybackSessionTest {
         var grant = true
         var callback: ((AuraAudioFocusChange) -> Unit)? = null
         var abandonCalls = 0
+        var requestCalls = 0
         override fun request(onChange: (AuraAudioFocusChange) -> Unit): Boolean {
+            requestCalls++
             callback = onChange
             return grant
         }
@@ -217,6 +219,44 @@ class AuraPlaybackSessionTest {
         assertEquals(AuraPlaybackState.PAUSED, session.state())
         focus.callback!!(AuraAudioFocusChange.GAIN)
         assertEquals(AuraPlaybackState.PAUSED, session.state())
+        session.close()
+    }
+
+    @Test fun playbackAfterPermanentFocusLossRequestsFocusAgain() {
+        val fake = FakePlayer()
+        val focus = FakeFocusPort()
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertTrue(session.play())
+        assertEquals(1, focus.requestCalls)
+        focus.callback!!(AuraAudioFocusChange.LOSS)
+        assertEquals(AuraPlaybackState.PAUSED, session.state())
+        assertEquals(1, focus.abandonCalls)
+        assertTrue(session.play())
+        assertEquals(2, focus.requestCalls)
+        assertEquals(AuraPlaybackState.PLAYING, session.state())
+        session.close()
+        assertEquals(2, focus.abandonCalls)
+    }
+
+    @Test fun replayAfterCompletionReacquiresAudioFocus() {
+        val fake = FakePlayer()
+        val focus = FakeFocusPort()
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertTrue(session.play())
+        fake.completed!!.invoke()
+        assertEquals(AuraPlaybackState.COMPLETED, session.state())
+        assertEquals(1, focus.abandonCalls)
+        assertTrue(session.play())
+        assertEquals(2, focus.requestCalls)
+        assertEquals(2, fake.starts)
         session.close()
     }
 
