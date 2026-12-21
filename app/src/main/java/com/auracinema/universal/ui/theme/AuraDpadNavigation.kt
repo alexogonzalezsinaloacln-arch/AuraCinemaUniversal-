@@ -77,12 +77,20 @@ object AuraDpadNavigation {
         connectGrid(appTiles, columns = columns, upBoundaryId = searchId)
         connectLinear(bottomControls)
         val lastApp = appTiles.lastOrNull()
-        if (lastApp != null && firstBottomControl != null) {
-            lastApp.nextFocusDownId = firstBottomControl
-            bottomControls.first().nextFocusUpId = ensureId(lastApp)
+        if (firstBottomControl != null && appTiles.isNotEmpty()) {
+            val lastRowStart = ((appTiles.size - 1) / columns) * columns
+            val lastRow = appTiles.drop(lastRowStart)
+            lastRow.forEachIndexed { column, tile ->
+                tile.nextFocusDownId = ensureId(bottomControls[minOf(column, bottomControls.lastIndex)])
+            }
+            bottomControls.forEachIndexed { index, control ->
+                val matchingApp = lastRow.getOrNull(minOf(index, lastRow.lastIndex))
+                control.nextFocusUpId = matchingApp?.let(::ensureId) ?: searchId
+            }
         } else if (firstBottomControl != null) {
-            bottomControls.first().nextFocusUpId = searchId
+            bottomControls.forEach { it.nextFocusUpId = searchId }
         }
+    }
 
     private fun ensureId(view: View): Int {
         if (view.id == View.NO_ID) view.id = View.generateViewId()
