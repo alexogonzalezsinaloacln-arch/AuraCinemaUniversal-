@@ -42,6 +42,22 @@ class AuraDesignTokensTest {
     }
 
     @Test
+    fun spacingTypographyAndMotionTokensArePositiveAndOrdered() {
+        assertTrue(AuraDesignTokens.Spacing.XXS_DP > 0f)
+        assertTrue(AuraDesignTokens.Spacing.XS_DP > AuraDesignTokens.Spacing.XXS_DP)
+        assertTrue(AuraDesignTokens.Spacing.SM_DP > AuraDesignTokens.Spacing.XS_DP)
+        assertTrue(AuraDesignTokens.Spacing.MD_DP > AuraDesignTokens.Spacing.SM_DP)
+        assertTrue(AuraDesignTokens.Spacing.LG_DP > AuraDesignTokens.Spacing.MD_DP)
+        assertTrue(AuraDesignTokens.Spacing.XL_DP > AuraDesignTokens.Spacing.LG_DP)
+        assertTrue(AuraDesignTokens.Typography.LABEL_SP > 0f)
+        assertTrue(AuraDesignTokens.Typography.BODY_SP > AuraDesignTokens.Typography.LABEL_SP)
+        assertTrue(AuraDesignTokens.Typography.TITLE_SP > AuraDesignTokens.Typography.BODY_SP)
+        assertTrue(AuraDesignTokens.Motion.QUICK_MS > 0L)
+        assertTrue(AuraDesignTokens.Motion.STANDARD_MS >= AuraDesignTokens.Motion.QUICK_MS)
+        assertTrue(AuraDesignTokens.Motion.EMPHASIS_MS >= AuraDesignTokens.Motion.STANDARD_MS)
+    }
+
+    @Test
     fun interactiveTargetMeetsMinimumTouchSize() {
         assertTrue(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP >= 48f)
         assertTrue(AuraDesignTokens.Focus.BORDER_WIDTH_DP >= 2f)
