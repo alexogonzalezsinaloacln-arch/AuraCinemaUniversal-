@@ -4,7 +4,7 @@
 
 AURA CINEMA is a multi-brand, multi-platform product initiative. It is not limited to Xiaomi, Android TV, or Google TV. The project aims to provide a premium, configurable cinema interface while respecting the capabilities, security model, performance limits, and media pipeline of each supported device.
 
-> **Project status:** Foundation and architecture documentation. This repository does not yet contain a production launcher, installable APK, firmware modification, or verified playback/equalizer implementation. Features remain planned until implemented and tested on target hardware.
+> **Project status:** Early Android TV reference-client prototype. The repository now contains a native Kotlin launcher shell and an automated debug-build workflow. The current build is undergoing CI correction; no successful APK or on-device validation is claimed yet. This is not a production launcher.
 
 ## Product principles
 
@@ -46,11 +46,11 @@ The first reference client is Android TV / Google TV, including validation on th
 | Area | Status |
 |---|---|
 | Product and architecture baseline | Documented |
-| Android TV / Google TV client | Not implemented |
+| Android TV / Google TV client | Prototype shell in source; CI and device validation pending |
 | Universal platform adapters | Planned |
 | AURA AUDIO ENGINE | Requirements documented; not implemented |
 | Cloud/backend services | Not implemented |
-| Automated tests and CI | Not configured |
+| Automated tests and CI | Android debug-build workflow configured; build validation pending |
 | Release signing and update pipeline | Not configured |
 | Production readiness | Not established |
 
