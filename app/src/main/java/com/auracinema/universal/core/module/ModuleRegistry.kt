@@ -20,6 +20,11 @@ class ModuleRegistry {
     fun register(module: AuraModule) {
         val sourceDescriptor = module.descriptor
         val id = sourceDescriptor.id
+        require(id.matches(Regex("[a-z][a-z0-9_.-]*"))) { "Invalid module id: $id" }
+        require(sourceDescriptor.dependencies.all { it.matches(Regex("[a-z][a-z0-9_.-]*")) }) {
+            "Invalid module dependency id."
+        }
+        require(id !in sourceDescriptor.dependencies) { "A module cannot depend on itself." }
         require(id !in entries) { "Module already registered: $id" }
         // Snapshot the descriptor at registration. Kotlin's read-only Set interface
         // does not prevent callers from mutating an underlying MutableSet.
