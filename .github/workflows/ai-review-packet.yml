@@ -1,46 +1,46 @@
-name: AI review packet (manual)
+name: AURA AI review — Gemini
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke = test API connection without source; review = send repository source for static review"
+        required: true
+        type: choice
+        options:
+          - smoke
+          - review
+        default: smoke
 
 permissions:
   contents: read
 
+concurrency:
+  group: aura-gemini-review-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  package-review-material:
-    name: Prepare safe review packet
+  gemini-review:
+    name: Gemini 3.6 Flash review
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Create review packet
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p review-packet
-          cp docs/AI-TEAM.md review-packet/AI-TEAM.md
-          cp README.md CONTRIBUTING.md review-packet/
-          cp -R docs review-packet/docs
-          cp -R app/src/main review-packet/app-main
-          cp -R app/src/test review-packet/app-test
-          cp app/build.gradle.kts build.gradle.kts settings.gradle.kts gradle.properties review-packet/
-          cat > review-packet/REVIEW-METADATA.txt <<EOF
-          Repository: ${GITHUB_REPOSITORY}
-          Commit: ${GITHUB_SHA}
-          Ref: ${GITHUB_REF}
-          Generated: ${GITHUB_RUN_ID}
-          This packet contains source and documentation only. It contains no credentials.
-          External AI review is not invoked by this workflow.
-          EOF
-          tar -czf aura-ai-review-packet.tar.gz -C review-packet .
+      - name: Call Gemini API (free-tier standard endpoint)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REVIEW_MODE: ${{ inputs.mode }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: python3 .github/scripts/gemini_review.py
 
-      - name: Upload review packet
+      - name: Upload review report
         uses: actions/upload-artifact@v4
         with:
-          name: aura-ai-review-packet
-          path: aura-ai-review-packet.tar.gz
+          name: aura-gemini-review-${{ inputs.mode }}
+          path: gemini-review.md
           if-no-files-found: error
           retention-days: 7
