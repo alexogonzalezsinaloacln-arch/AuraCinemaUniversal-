@@ -1,5 +1,8 @@
 package com.auracinema.universal.core.module
 
+import java.util.Collections
+import java.util.LinkedHashSet
+
 /**
  * Synchronized, on-demand module lifecycle coordinator.
  * Registration is passive; dependency validation runs before activation.
@@ -7,6 +10,7 @@ package com.auracinema.universal.core.module
 class ModuleRegistry {
     private data class Entry(
         val module: AuraModule,
+        val descriptor: ModuleDescriptor,
         var state: ModuleState = ModuleState.AVAILABLE,
         var lastError: String? = null
     )
@@ -14,9 +18,15 @@ class ModuleRegistry {
 
     @Synchronized
     fun register(module: AuraModule) {
-        val id = module.descriptor.id
+        val sourceDescriptor = module.descriptor
+        val id = sourceDescriptor.id
         require(id !in entries) { "Module already registered: $id" }
-        entries[id] = Entry(module)
+        // Snapshot the descriptor at registration. Kotlin's read-only Set interface
+        // does not prevent callers from mutating an underlying MutableSet.
+        val stableDescriptor = sourceDescriptor.copy(
+            dependencies = Collections.unmodifiableSet(LinkedHashSet(sourceDescriptor.dependencies))
+        )
+        entries[id] = Entry(module, stableDescriptor)
     }
 
     /** Empty means the currently registered dependency graph is structurally valid. */
@@ -24,7 +34,7 @@ class ModuleRegistry {
     fun validateGraph(): List<String> {
         val errors = mutableListOf<String>()
         entries.forEach { (id, entry) ->
-            entry.module.descriptor.dependencies.filterNot { it in entries }.sorted()
+            entry.descriptor.dependencies.filterNot { it in entries }.sorted()
                 .forEach { dependency -> errors += "Module $id has missing dependency $dependency" }
         }
         val visiting = mutableSetOf<String>()
@@ -132,12 +142,12 @@ class ModuleRegistry {
 
     private fun ensureNoActiveDependents(id: String) {
         val dependents = entries.values
-            .filter { it.state == ModuleState.ACTIVE && id in it.module.descriptor.dependencies }
-            .map { it.module.descriptor.id }
+            .filter { it.state == ModuleState.ACTIVE && id in it.descriptor.dependencies }
+            .map { it.descriptor.id }
         require(dependents.isEmpty()) {
             "Cannot stop $id while dependent modules are active: ${dependents.joinToString()}"
         }
     }
 
-    private fun Entry.snapshot() = ModuleSnapshot(module.descriptor, state, lastError)
+    private fun Entry.snapshot() = ModuleSnapshot(descriptor, state, lastError)
 }
