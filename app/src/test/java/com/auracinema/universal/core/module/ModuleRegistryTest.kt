@@ -69,4 +69,35 @@ class ModuleRegistryTest {
         assertEquals(1, module.stops)
     }
 
+
+    @Test fun degradedModuleCannotBeReactivatedWithoutRecovery() {
+        val registry = ModuleRegistry()
+        registry.register(FakeModule(ModuleDescriptor("unstable"), failOnStart = true))
+        assertEquals(ModuleState.DEGRADED, registry.activate("unstable").state)
+        val error = runCatching { registry.activate("unstable") }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test fun disablingDegradedModulePreservesDiagnosticState() {
+        val registry = ModuleRegistry()
+        registry.register(FakeModule(ModuleDescriptor("unstable"), failOnStart = true))
+        registry.activate("unstable")
+        val result = registry.disable("unstable")
+        assertEquals(ModuleState.DEGRADED, result.state)
+        assertEquals("start failed", result.lastError)
+    }
+
+    @Test fun failedShutdownCannotBeReportedAsDisabled() {
+        val module = object : AuraModule {
+            override val descriptor = ModuleDescriptor("broken_shutdown")
+            override fun onStart() {}
+            override fun onStop() { error("stop failed") }
+        }
+        val registry = ModuleRegistry()
+        registry.register(module)
+        registry.activate("broken_shutdown")
+        val result = registry.disable("broken_shutdown")
+        assertEquals(ModuleState.DEGRADED, result.state)
+        assertEquals("stop failed", result.lastError)
+    }
 }
