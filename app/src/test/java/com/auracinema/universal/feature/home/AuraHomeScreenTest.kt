@@ -52,7 +52,7 @@ class AuraHomeScreenTest {
         )
 
         val root = screen.build() as LinearLayout
-        val nav = root.getChildAt(5) as LinearLayout
+        val nav = root.getChildAt(6) as LinearLayout
 
         assertEquals(4, nav.childCount)
         for (index in 0 until nav.childCount) {

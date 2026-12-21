@@ -67,6 +67,7 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Initial hero area, installed-app launcher, local favorites and compact Now Playing surface are present in the Android reference client.
 - [x] Add remote-focusable catalog navigation for All, Favorites, Cinema and Music, with real category/favorite filtering and combined search.
 - [x] Preserve catalog focus when the catalog itself is refreshed; navigation selection does not steal focus from the selected section.
+- [x] Extract the Android Home view hierarchy, search/theme/navigation controls and Now Playing surface into `feature.home.AuraHomeScreen`; keep app discovery, persistence and launch orchestration in the host activity.
 - [ ] Complete responsive TV layout and verify focus transitions on reference hardware.
 - [ ] Global overlay host, Back behavior and cross-module focus restoration.
 - [ ] Validate persistent Now Playing behavior across media-session changes and activity lifecycle on device.
