@@ -5,7 +5,7 @@ import android.view.ViewGroup
 
 /**
  * Captures and restores focus across temporary Activity interruptions and view rebuilds.
- * Prefer stable String tags (for example, an app component key); generated view IDs are fallback.
+ * Stable String tags are preferred; view IDs are a fallback for controls without stable keys.
  */
 object AuraFocusRestoration {
     data class Snapshot(val stableTag: String? = null, val viewId: Int = View.NO_ID)
@@ -19,13 +19,22 @@ object AuraFocusRestoration {
         )
     }
 
+    /**
+     * Restores only when a real snapshot exists. Fallbacks are considered only after a saved
+     * target can no longer be resolved, and must still belong to the supplied content root.
+     */
     fun restore(root: View, snapshot: Snapshot?, fallbackViews: List<View> = emptyList()): Boolean {
-        val target = snapshot?.let { saved ->
-            saved.stableTag?.let { findByTag(root, it) }
-                ?: saved.viewId.takeIf { it != View.NO_ID }?.let(root::findViewById)
-        }
+        snapshot ?: return false
+
+        val target = snapshot.stableTag?.let { findByTag(root, it) }
+            ?: snapshot.viewId.takeIf { it != View.NO_ID }?.let(root::findViewById)
+
         if (target != null && requestFocusIfAvailable(target)) return true
-        return fallbackViews.firstOrNull(::isAvailable)?.requestFocus() == true
+
+        for (fallback in fallbackViews) {
+            if (isDescendant(root, fallback) && requestFocusIfAvailable(fallback)) return true
+        }
+        return false
     }
 
     private fun findByTag(view: View, tag: String): View? {
@@ -51,5 +60,5 @@ object AuraFocusRestoration {
         isAvailable(view) && view.requestFocus()
 
     private fun isAvailable(view: View): Boolean =
-        view.isFocusable && view.isEnabled && view.visibility == View.VISIBLE
+        view.isFocusable && view.isEnabled && view.isShown && view.visibility == View.VISIBLE
 }
