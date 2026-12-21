@@ -11,11 +11,13 @@ object AuraDesignTokens {
         const val BACKGROUND: Int = 0xFF08090B.toInt()
         const val SURFACE: Int = 0xFF191B1F.toInt()
         const val SURFACE_ELEVATED: Int = 0xFF24262B.toInt()
+        const val SURFACE_HERO: Int = 0xFF121316.toInt()
+        const val SURFACE_FOCUSED: Int = 0xFF302A20.toInt()
         const val GOLD: Int = 0xFFC9A96E.toInt()
         const val GOLD_HIGHLIGHT: Int = 0xFFF0D9A8.toInt()
         const val TEXT_PRIMARY: Int = 0xFFF4F0E7.toInt()
         const val TEXT_SECONDARY: Int = 0xFFA4A4A4.toInt()
-        const val BORDER_SUBTLE: Int = 0xFF383C40.toInt()
+        const val BORDER_SUBTLE: Int = 0xFF303236.toInt()
         const val FOCUS_OUTLINE: Int = GOLD_HIGHLIGHT
     }
 
@@ -42,6 +44,13 @@ object AuraDesignTokens {
         const val SUBTITLE_SP = 15f
         const val TITLE_SP = 27f
         const val BRAND_SP = 25f
+    }
+
+    object Focus {
+        const val BORDER_WIDTH_DP = 2f
+        const val DEFAULT_BORDER_WIDTH_DP = 1f
+        const val SCALE = 1.035f
+        const val SCALE_DURATION_MS = 180L
     }
 
     object Motion {
