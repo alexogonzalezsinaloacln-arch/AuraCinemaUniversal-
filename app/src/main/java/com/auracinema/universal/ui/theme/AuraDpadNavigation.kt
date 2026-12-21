@@ -50,6 +50,30 @@ object AuraDpadNavigation {
         }
     }
 
+    /**
+     * Connects the home screen's three focus regions as one predictable remote path:
+     * theme chips -> search field -> row-major application grid.
+     */
+    fun connectHomeNavigation(
+        themeControls: List<View>,
+        searchField: View,
+        appTiles: List<View>,
+        columns: Int
+    ) {
+        require(columns > 0) { "columns must be greater than zero" }
+        connectLinear(themeControls)
+        val searchId = ensureId(searchField)
+        val lastThemeControl = themeControls.lastOrNull()
+        if (lastThemeControl != null) {
+            lastThemeControl.nextFocusDownId = searchId
+            searchField.nextFocusUpId = ensureId(lastThemeControl)
+        } else {
+            searchField.nextFocusUpId = View.NO_ID
+        }
+        searchField.nextFocusDownId = appTiles.firstOrNull()?.let(::ensureId) ?: View.NO_ID
+        connectGrid(appTiles, columns = columns, upBoundaryId = searchId)
+    }
+
     private fun ensureId(view: View): Int {
         if (view.id == View.NO_ID) view.id = View.generateViewId()
         return view.id
