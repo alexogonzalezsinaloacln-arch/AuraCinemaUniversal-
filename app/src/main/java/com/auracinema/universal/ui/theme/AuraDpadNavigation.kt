@@ -58,7 +58,8 @@ object AuraDpadNavigation {
         themeControls: List<View>,
         searchField: View,
         appTiles: List<View>,
-        columns: Int
+        columns: Int,
+        bottomControls: List<View> = emptyList()
     ) {
         require(columns > 0) { "columns must be greater than zero" }
         connectLinear(themeControls)
@@ -70,9 +71,18 @@ object AuraDpadNavigation {
         } else {
             searchField.nextFocusUpId = View.NO_ID
         }
-        searchField.nextFocusDownId = appTiles.firstOrNull()?.let(::ensureId) ?: View.NO_ID
+        val firstBottomControl = bottomControls.firstOrNull()?.let(::ensureId)
+        searchField.nextFocusDownId = appTiles.firstOrNull()?.let(::ensureId)
+            ?: firstBottomControl ?: View.NO_ID
         connectGrid(appTiles, columns = columns, upBoundaryId = searchId)
-    }
+        connectLinear(bottomControls)
+        val lastApp = appTiles.lastOrNull()
+        if (lastApp != null && firstBottomControl != null) {
+            lastApp.nextFocusDownId = firstBottomControl
+            bottomControls.first().nextFocusUpId = ensureId(lastApp)
+        } else if (firstBottomControl != null) {
+            bottomControls.first().nextFocusUpId = searchId
+        }
 
     private fun ensureId(view: View): Int {
         if (view.id == View.NO_ID) view.id = View.generateViewId()
