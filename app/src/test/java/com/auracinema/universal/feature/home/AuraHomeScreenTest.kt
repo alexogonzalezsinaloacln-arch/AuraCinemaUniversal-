@@ -25,7 +25,9 @@ class AuraHomeScreenTest {
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
-            onThemeSelected = {}
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = {}
         )
 
         screen.build()
@@ -49,7 +51,9 @@ class AuraHomeScreenTest {
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
-            onThemeSelected = {}
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = {}
         )
 
         screen.build()
@@ -61,6 +65,61 @@ class AuraHomeScreenTest {
         assertNotNull(emptyState.background)
     }
 
+
+    @Test
+    fun installedAndDiscoverTabsAreVisibleAndRemoteFocusable() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val screen = AuraHomeScreen(
+            activity = activity,
+            palette = AuraThemes.CINEMA_GOLD,
+            selectedFilter = { HomeFilter.ALL },
+            onSearchChanged = {},
+            onFilterSelected = {},
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = {}
+        )
+        val root = screen.build() as LinearLayout
+        val tabs = root.getChildAt(7) as LinearLayout
+
+        assertEquals(2, tabs.childCount)
+        assertTrue(tabs.getChildAt(0).isFocusable)
+        assertTrue(tabs.getChildAt(1).isFocusable)
+        assertEquals("INSTALLED", (tabs.getChildAt(0) as android.widget.TextView).text)
+        assertEquals("DISCOVER", (tabs.getChildAt(1) as android.widget.TextView).text)
+    }
+
+    @Test
+    fun discoverCategoryCardIsFocusableAndInvokesStoreHandoff() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val screen = AuraHomeScreen(
+            activity = activity,
+            palette = AuraThemes.CINEMA_GOLD,
+            selectedFilter = { HomeFilter.ALL },
+            onSearchChanged = {},
+            onFilterSelected = {},
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = {}
+        )
+        var selectedCategory: String? = null
+        val callbackScreen = AuraHomeScreen(
+            activity = activity,
+            palette = AuraThemes.CINEMA_GOLD,
+            selectedFilter = { HomeFilter.ALL },
+            onSearchChanged = {},
+            onFilterSelected = {},
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = { selectedCategory = it }
+        )
+        val card = callbackScreen.createDiscoverCategoryCard("Música", "Audio")
+
+        assertTrue(card.isFocusable)
+        card.performClick()
+        assertEquals("Música", selectedCategory)
+    }
+
     @Test
     fun navigationContainsAllHomeSectionsAndIsRemoteFocusable() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -70,7 +129,9 @@ class AuraHomeScreenTest {
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
-            onThemeSelected = {}
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = {}
         )
 
         val root = screen.build() as LinearLayout
