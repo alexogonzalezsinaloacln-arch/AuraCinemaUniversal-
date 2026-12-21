@@ -46,6 +46,11 @@ object AuraDesignTokens {
         const val MEDIA_CONTROL_GAP_DP = 6f
         const val MEDIA_CONTROL_HORIZONTAL_PADDING_DP = 10f
         const val MEDIA_CONTROL_VERTICAL_PADDING_DP = 8f
+        const val SEARCH_HORIZONTAL_PADDING_DP = 14f
+        const val SEARCH_VERTICAL_PADDING_DP = 8f
+        const val APP_TILE_HORIZONTAL_PADDING_DP = 8f
+        const val APP_TILE_VERTICAL_PADDING_DP = 10f
+        const val APP_TILE_LABEL_TOP_GAP_DP = 8f
     }
 
     object Shape {
@@ -68,6 +73,7 @@ object AuraDesignTokens {
         const val MEDIA_SUBTITLE_SP = LABEL_SP
         const val MEDIA_STATUS_SP = FOOTNOTE_SP
         const val MEDIA_ACTION_SP = 17f
+        const val SEARCH_HINT_SP = BODY_SP
     }
 
     object Focus {
