@@ -38,6 +38,9 @@ data class CapabilityReport(
 ) {
     init {
         require(source.isNotBlank()) { "A capability report must identify its source." }
+        require(!available || evidence != CapabilityEvidence.UNKNOWN) {
+            "Unknown capabilities cannot be advertised as available."
+        }
         require(available || !reasonUnavailable.isNullOrBlank()) {
             "Unavailable capabilities must explain why they are unavailable."
         }
