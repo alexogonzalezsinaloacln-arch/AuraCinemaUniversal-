@@ -1,9 +1,9 @@
 # AURA AUDIO ENGINE — Engineering Baseline
 
-Status: domain contracts, Android AudioTrack route inspector and opt-in app-session Equalizer wrapper merged; route-change monitor under CI review; physical validation pending.
+Status: Android route inspector, opt-in Equalizer wrapper and lifecycle-bound AudioTrack route monitor are merged. AURA-owned MediaPlayer session is implemented in the current review branch; integration of the AudioTrack-specific route monitor remains pending.
 
 ## Scope
-Route/capability inspection, app-session DSP where public APIs permit it, preamp/EQ/limiter contracts, output profiles and diagnostics.
+App-owned playback, route/capability inspection, app-session DSP, output profiles and diagnostics.
 
 ## Signal boundaries
 - App-session processing is not system-wide processing.
@@ -13,21 +13,24 @@ Route/capability inspection, app-session DSP where public APIs permit it, preamp
 - User presets and device marketing labels are not evidence of an active negotiated format.
 - Unknown capabilities remain unknown; unavailable capabilities include a reason.
 
-## Implemented
+## Implemented and merged
 - Platform-neutral route, signal-format, evidence, capability and processing-scope contracts and conservative DSP admission policy.
-- JVM tests for signal and capability boundaries.
 - Android AudioTrack route inspector with conservative Bluetooth, analog, USB, built-in, HDMI ARC/eARC mapping. Generic HDMI remains UNKNOWN.
 - Opt-in Android Equalizer wrapper for an AURA-owned audio session, with band-range validation, explicit enablement, vendor-failure isolation and idempotent release.
-- JVM tests for Equalizer lifecycle and failure handling.
-
-## Under CI review
 - Lifecycle-bound route-change monitor for one AURA-owned AudioTrack, with initial snapshot, callback registration/unregistration, idempotent close and failure isolation.
-- Unit tests for route-monitor lifecycle, route changes, null routes and registration failure.
+- Shared-domain tests, Android unit tests, Lint, debug APK build and artifact upload passed for PR #25.
+
+## Current review branch
+- Adds an AURA-owned asynchronous MediaPlayer session for local/content URIs.
+- Defines explicit playback states, prepare/play/pause/seek/completion/error/release lifecycle.
+- Exposes only the player's own Android audio session ID and allows opt-in Equalizer attachment to that session.
+- Uses an injectable player port for deterministic lifecycle tests.
+- Rejects network URIs in this initial slice; network playback, DRM, background service and UI integration are not included.
 
 ## Pending
-- Integrate route monitoring and Equalizer into AURA-owned playback session lifecycle.
-- Android capability and permission/error reporting beyond an AudioTrack's routed device.
-- Parametric EQ, preamp and limiter execution.
+- Integrate the AudioTrack-specific route-change monitor into an owned AudioTrack PCM playback pipeline; MediaPlayer does not expose its internal AudioTrack, so this monitor is not falsely attached to it.
+- Add Android public-API capability reporting for the active AURA-owned signal path.
+- Parametric EQ, preamp and limiter execution with verified signal-format gating.
 - Bluetooth/AUX/USB/HDMI route measurements on target hardware.
 - System-wide DSP, ARC/eARC control, Atmos/DTS and passthrough claims.
 - TV Box measurements and physical validation.
@@ -35,7 +38,7 @@ Route/capability inspection, app-session DSP where public APIs permit it, preamp
 ## Acceptance sequence
 1. Pass shared-domain and Android unit tests.
 2. Pass Android lint and debug APK build.
-3. Attach effects and route listeners only to AURA-owned playback sessions.
+3. Attach effects only to AURA-owned playback session IDs.
 4. Verify vendor failures degrade gracefully and release native resources.
 5. Measure routes and audible output on actual hardware.
 6. Publish only capabilities supported by recorded evidence.
