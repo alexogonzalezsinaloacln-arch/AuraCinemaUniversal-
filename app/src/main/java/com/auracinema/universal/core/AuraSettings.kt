@@ -30,6 +30,16 @@ class AuraSettings(context: Context) {
             preferences.edit().putBoolean(KEY_ANIMATIONS, value).apply()
         }
 
+    /** True when the current first-run onboarding version has been completed or skipped. */
+    val shouldShowOnboarding: Boolean
+        get() = preferences.getInt(KEY_ONBOARDING_COMPLETED_VERSION, 0) < CURRENT_ONBOARDING_VERSION
+
+    fun completeOnboarding() {
+        preferences.edit()
+            .putInt(KEY_ONBOARDING_COMPLETED_VERSION, CURRENT_ONBOARDING_VERSION)
+            .apply()
+    }
+
     var screensaverEnabled: Boolean
         get() = preferences.getBoolean(KEY_SCREENSAVER, true)
         set(value) {
@@ -38,11 +48,13 @@ class AuraSettings(context: Context) {
 
     companion object {
         const val SCHEMA_VERSION = 1
+        const val CURRENT_ONBOARDING_VERSION = 1
         private const val PREFERENCES_NAME = "aura_core_settings_v1"
         private const val KEY_THEME = "theme_id"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
         private const val KEY_ANIMATIONS = "animations_enabled"
         private const val KEY_SCREENSAVER = "screensaver_enabled"
+        private const val KEY_ONBOARDING_COMPLETED_VERSION = "onboarding_completed_version"
         private const val DEFAULT_THEME = "cinema_gold"
     }
 }
