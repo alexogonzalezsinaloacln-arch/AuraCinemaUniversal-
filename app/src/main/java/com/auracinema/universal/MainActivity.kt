@@ -214,8 +214,9 @@ class MainActivity : Activity() {
                             if (focused || selected) option.focusOutline else option.borderSubtle
                         )
                     }
-                    chip.setTextColor(if (emphasized) option.gold else option.textSecondary)
-                    chip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    val focusedChip = view as TextView
+                    focusedChip.setTextColor(if (emphasized) option.gold else option.textSecondary)
+                    focusedChip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
                     view.animate().scaleX(targetScale).scaleY(targetScale)
                         .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
