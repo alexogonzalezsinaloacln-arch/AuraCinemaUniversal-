@@ -172,13 +172,13 @@ class AuraHomeScreen(
 
     fun updateCatalogTabs(discoverSelected: Boolean) {
         catalogTabItems.forEach { (discover, view) ->
-            styleCatalogTab(view, discover, discover == discoverSelected)
+            styleCatalogTab(view, discover == discoverSelected)
         }
     }
 
     fun createDiscoverCategoryCard(
         title: String,
-        description: String,
+        description: String
     ): View = TextView(activity).apply {
         text = "$title\n$description\nABRIR EN TIENDA OFICIAL  ›"
         textSize = 14f
@@ -222,7 +222,7 @@ class AuraHomeScreen(
                 setPadding(dp(18), 0, dp(18), 0)
                 contentDescription = if (discover) "Descubrir aplicaciones" else "Aplicaciones instaladas"
                 setOnFocusChangeListener { view, _ ->
-                    styleCatalogTab(view, discover, view.isSelected)
+                    styleCatalogTab(view, view.isSelected)
                 }
                 setOnClickListener { onCatalogModeSelected(discover) }
             }
@@ -237,7 +237,7 @@ class AuraHomeScreen(
         return tabs
     }
 
-    private fun styleCatalogTab(view: View, discover: Boolean, selected: Boolean) {
+    private fun styleCatalogTab(view: View, selected: Boolean) {
         val emphasized = selected || view.hasFocus()
         (view as TextView).apply {
             isSelected = selected

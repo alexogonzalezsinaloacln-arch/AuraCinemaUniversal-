@@ -51,9 +51,7 @@ class AuraHomeScreenTest {
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
-            onThemeSelected = {},
-            onCatalogModeSelected = {},
-            onDiscoverCategorySelected = {}
+            onThemeSelected = {}
         )
 
         screen.build()
@@ -129,9 +127,7 @@ class AuraHomeScreenTest {
             selectedFilter = { HomeFilter.ALL },
             onSearchChanged = {},
             onFilterSelected = {},
-            onThemeSelected = {},
-            onCatalogModeSelected = {},
-            onDiscoverCategorySelected = {}
+            onThemeSelected = {}
         )
 
         val root = screen.build() as LinearLayout
