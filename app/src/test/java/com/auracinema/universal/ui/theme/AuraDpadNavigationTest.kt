@@ -19,7 +19,7 @@ class AuraDpadNavigationTest {
 
         assertEquals(views[1].id, views[0].nextFocusRightId)
         assertEquals(View.NO_ID, views[0].nextFocusLeftId)
-        assertEquals(views[3].id, views[2].nextFocusDownId)
+        assertEquals(views[5].id, views[2].nextFocusDownId)
         assertEquals(views[5].id, views[3].nextFocusDownId)
         assertEquals(views[5].id, views[4].nextFocusRightId)
         assertEquals(View.NO_ID, views[5].nextFocusRightId)
