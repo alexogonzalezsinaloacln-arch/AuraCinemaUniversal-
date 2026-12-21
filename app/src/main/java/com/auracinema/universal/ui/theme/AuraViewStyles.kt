@@ -22,6 +22,22 @@ object AuraViewStyles {
         )
     }
 
+    /** Elevated card surface for persistent media and utility widgets. */
+    fun cardSurface(
+        context: Context,
+        palette: AuraThemePalette = AuraThemes.CINEMA_GOLD
+    ): GradientDrawable {
+        val density = context.resources.displayMetrics.density
+        return GradientDrawable().apply {
+            setColor(palette.surfaceElevated)
+            cornerRadius = AuraDesignTokens.Shape.CARD_RADIUS_DP * density
+            setStroke(
+                (AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP * density).toInt(),
+                palette.borderSubtle
+            )
+        }
+    }
+
     /** Shared surface for compact remote controls and selectable chips. */
     fun focusableControl(
         context: Context,
