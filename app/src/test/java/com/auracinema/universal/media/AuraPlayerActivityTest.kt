@@ -1,7 +1,7 @@
 package com.auracinema.universal.media
 
 import android.view.View
-import android.widget.LinearLayout
+import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -18,8 +18,8 @@ class AuraPlayerActivityTest {
     @Test
     fun playerSurfaceStartsInSafeEmptyStateWithRemoteControls() {
         val activity = Robolectric.buildActivity(AuraPlayerActivity::class.java).setup().get()
-        val root = activity.window.decorView.findViewById<LinearLayout>(android.R.id.content)
-            .getChildAt(0) as LinearLayout
+        val content = activity.window.decorView.findViewById<ViewGroup>(android.R.id.content)
+        val root = content.getChildAt(0)
 
         val open = findText(root, "ABRIR AUDIO")
         val play = findText(root, "REPRODUCIR")
@@ -35,29 +35,29 @@ class AuraPlayerActivityTest {
         activity.finish()
     }
 
-    private fun findText(parent: LinearLayout, value: String): TextView? {
+    private fun findText(parent: View, value: String): TextView? {
+        if (parent is TextView && parent.text == value) return parent
+        if (parent !is ViewGroup) return null
         for (index in 0 until parent.childCount) {
-            val child = parent.getChildAt(index)
-            if (child is TextView && child.text == value) return child
-            if (child is LinearLayout) findText(child, value)?.let { return it }
+            findText(parent.getChildAt(index), value)?.let { return it }
         }
         return null
     }
 
-    private fun findSeekBar(parent: LinearLayout): SeekBar? {
+    private fun findSeekBar(parent: View): SeekBar? {
+        if (parent is SeekBar) return parent
+        if (parent !is ViewGroup) return null
         for (index in 0 until parent.childCount) {
-            val child = parent.getChildAt(index)
-            if (child is SeekBar) return child
-            if (child is LinearLayout) findSeekBar(child)?.let { return it }
+            findSeekBar(parent.getChildAt(index))?.let { return it }
         }
         return null
     }
 
-    private fun findStatus(parent: LinearLayout): TextView? {
+    private fun findStatus(parent: View): TextView? {
+        if (parent is TextView && parent.text.toString().startsWith("Selecciona")) return parent
+        if (parent !is ViewGroup) return null
         for (index in 0 until parent.childCount) {
-            val child = parent.getChildAt(index)
-            if (child is TextView && child.text.toString().startsWith("Selecciona")) return child
-            if (child is LinearLayout) findStatus(child)?.let { return it }
+            findStatus(parent.getChildAt(index))?.let { return it }
         }
         return null
     }
