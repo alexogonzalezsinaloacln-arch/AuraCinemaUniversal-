@@ -1,0 +1,46 @@
+name: AI review packet (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-review-material:
+    name: Prepare safe review packet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Create review packet
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p review-packet
+          cp docs/AI-TEAM.md review-packet/AI-TEAM.md
+          cp README.md CONTRIBUTING.md review-packet/
+          cp -R docs review-packet/docs
+          cp -R app/src/main review-packet/app-main
+          cp -R app/src/test review-packet/app-test
+          cp app/build.gradle.kts build.gradle.kts settings.gradle.kts gradle.properties review-packet/
+          cat > review-packet/REVIEW-METADATA.txt <<EOF
+          Repository: ${GITHUB_REPOSITORY}
+          Commit: ${GITHUB_SHA}
+          Ref: ${GITHUB_REF}
+          Generated: ${GITHUB_RUN_ID}
+          This packet contains source and documentation only. It contains no credentials.
+          External AI review is not invoked by this workflow.
+          EOF
+          tar -czf aura-ai-review-packet.tar.gz -C review-packet .
+
+      - name: Upload review packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: aura-ai-review-packet
+          path: aura-ai-review-packet.tar.gz
+          if-no-files-found: error
+          retention-days: 7
