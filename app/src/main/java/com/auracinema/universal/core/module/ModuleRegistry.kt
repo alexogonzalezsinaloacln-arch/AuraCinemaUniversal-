@@ -4,8 +4,12 @@ import java.util.Collections
 import java.util.LinkedHashSet
 
 /**
- * Synchronized, on-demand module lifecycle coordinator.
- * Registration is passive; dependency validation runs before activation.
+ * On-demand module lifecycle coordinator.
+ *
+ * Registry state is guarded by a short-lived lock. Module callbacks always run
+ * outside that lock so snapshots and unrelated registry reads remain responsive.
+ * A module in LOADING rejects competing lifecycle operations until its callback
+ * completes; dependencies in LOADING also prevent their providers from stopping.
  */
 class ModuleRegistry {
     private data class Entry(
@@ -14,10 +18,11 @@ class ModuleRegistry {
         var state: ModuleState = ModuleState.AVAILABLE,
         var lastError: String? = null
     )
+
+    private val lock = Any()
     private val entries = linkedMapOf<String, Entry>()
 
-    @Synchronized
-    fun register(module: AuraModule) {
+    fun register(module: AuraModule) = synchronized(lock) {
         val sourceDescriptor = module.descriptor
         val id = sourceDescriptor.id
         require(id.matches(Regex("[a-z][a-z0-9_.-]*"))) { "Invalid module id: $id" }
@@ -26,8 +31,8 @@ class ModuleRegistry {
         }
         require(id !in sourceDescriptor.dependencies) { "A module cannot depend on itself." }
         require(id !in entries) { "Module already registered: $id" }
-        // Snapshot the descriptor at registration. Kotlin's read-only Set interface
-        // does not prevent callers from mutating an underlying MutableSet.
+        // Snapshot the descriptor: a read-only Set interface does not prevent
+        // mutation of a caller-owned MutableSet.
         val stableDescriptor = sourceDescriptor.copy(
             dependencies = Collections.unmodifiableSet(LinkedHashSet(sourceDescriptor.dependencies))
         )
@@ -35,8 +40,9 @@ class ModuleRegistry {
     }
 
     /** Empty means the currently registered dependency graph is structurally valid. */
-    @Synchronized
-    fun validateGraph(): List<String> {
+    fun validateGraph(): List<String> = synchronized(lock) { validateGraphLocked() }
+
+    private fun validateGraphLocked(): List<String> {
         val errors = mutableListOf<String>()
         entries.forEach { (id, entry) ->
             entry.descriptor.dependencies.filterNot { it in entries }.sorted()
@@ -67,90 +73,149 @@ class ModuleRegistry {
         return errors
     }
 
-    @Synchronized
     fun activate(id: String): ModuleSnapshot {
-        val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
-        if (entry.state == ModuleState.ACTIVE) return entry.snapshot()
-        require(entry.state != ModuleState.DISABLED) { "Module is disabled: $id" }
-        require(entry.state != ModuleState.DEGRADED) {
-            "Module is degraded and requires recovery or re-registration: $id"
+        val entry = synchronized(lock) {
+            val candidate = requireNotNull(entries[id]) { "Unknown module: $id" }
+            if (candidate.state == ModuleState.ACTIVE) return candidate.snapshot()
+            requireNotLoading(candidate, id)
+            require(candidate.state != ModuleState.DISABLED) { "Module is disabled: $id" }
+            require(candidate.state != ModuleState.DEGRADED) {
+                "Module is degraded and requires recovery or re-registration: $id"
+            }
+            val graphErrors = validateGraphLocked()
+            require(graphErrors.isEmpty()) { graphErrors.joinToString("; ") }
+            val missingActive = candidate.descriptor.dependencies.filter {
+                entries[it]?.state != ModuleState.ACTIVE
+            }
+            require(missingActive.isEmpty()) {
+                "Dependencies must be active before $id: ${missingActive.joinToString()}"
+            }
+            candidate.state = ModuleState.LOADING
+            candidate.lastError = null
+            candidate
         }
-        val graphErrors = validateGraph()
-        require(graphErrors.isEmpty()) { graphErrors.joinToString("; ") }
-        val missingActive = entry.descriptor.dependencies.filter { entries[it]?.state != ModuleState.ACTIVE }
-        require(missingActive.isEmpty()) { "Dependencies must be active before $id: ${missingActive.joinToString()}" }
 
-        entry.state = ModuleState.LOADING
-        entry.lastError = null
-        return try {
+        try {
             entry.module.onStart()
+        } catch (error: Throwable) {
+            val cleanupFailure = runCatching { entry.module.onStop() }.exceptionOrNull()
+            synchronized(lock) {
+                entry.state = ModuleState.DEGRADED
+                val original = error.message ?: error::class.java.simpleName
+                entry.lastError = if (cleanupFailure == null) original else
+                    "$original; cleanup failed: ${cleanupFailure.message ?: cleanupFailure::class.java.simpleName}"
+            }
+            if (error is Error) throw error
+            return synchronized(lock) { entry.snapshot() }
+        }
+
+        return synchronized(lock) {
+            check(entry.state == ModuleState.LOADING) { "Unexpected lifecycle state for $id." }
             entry.state = ModuleState.ACTIVE
             entry.snapshot()
-        } catch (error: Exception) {
-            runCatching { entry.module.onStop() }
-            entry.state = ModuleState.DEGRADED
-            entry.lastError = error.message ?: error::class.java.simpleName
+        }
+    }
+
+    fun suspend(id: String): ModuleSnapshot {
+        val entry = synchronized(lock) {
+            val candidate = requireNotNull(entries[id]) { "Unknown module: $id" }
+            requireNotLoading(candidate, id)
+            if (candidate.state != ModuleState.ACTIVE) return candidate.snapshot()
+            ensureNoActiveDependentsLocked(id)
+            candidate.state = ModuleState.LOADING
+            candidate.lastError = null
+            candidate
+        }
+        return stopOutsideLock(entry, ModuleState.SUSPENDED)
+    }
+
+    fun deactivate(id: String): ModuleSnapshot {
+        val entryToStop = synchronized(lock) {
+            val candidate = requireNotNull(entries[id]) { "Unknown module: $id" }
+            requireNotLoading(candidate, id)
+            when (candidate.state) {
+                ModuleState.ACTIVE -> {
+                    ensureNoActiveDependentsLocked(id)
+                    candidate.state = ModuleState.LOADING
+                    candidate.lastError = null
+                    candidate
+                }
+                ModuleState.SUSPENDED -> {
+                    ensureNoActiveDependentsLocked(id)
+                    candidate.state = ModuleState.STOPPED
+                    candidate.lastError = null
+                    return candidate.snapshot()
+                }
+                else -> return candidate.snapshot()
+            }
+        }
+        return stopOutsideLock(entryToStop, ModuleState.STOPPED)
+    }
+
+    fun disable(id: String): ModuleSnapshot {
+        val entryToStop = synchronized(lock) {
+            val candidate = requireNotNull(entries[id]) { "Unknown module: $id" }
+            requireNotLoading(candidate, id)
+            when (candidate.state) {
+                ModuleState.DEGRADED -> return candidate.snapshot()
+                ModuleState.ACTIVE -> {
+                    ensureNoActiveDependentsLocked(id)
+                    candidate.state = ModuleState.LOADING
+                    candidate.lastError = null
+                    candidate
+                }
+                ModuleState.SUSPENDED, ModuleState.AVAILABLE, ModuleState.STOPPED -> {
+                    candidate.state = ModuleState.DISABLED
+                    candidate.lastError = null
+                    return candidate.snapshot()
+                }
+                else -> return candidate.snapshot()
+            }
+        }
+        return stopOutsideLock(entryToStop, ModuleState.DISABLED)
+    }
+
+    fun snapshot(id: String): ModuleSnapshot? = synchronized(lock) { entries[id]?.snapshot() }
+
+    fun snapshots(): List<ModuleSnapshot> = synchronized(lock) {
+        entries.values.map { it.snapshot() }
+    }
+
+    private fun stopOutsideLock(entry: Entry, successState: ModuleState): ModuleSnapshot {
+        try {
+            entry.module.onStop()
+        } catch (error: Throwable) {
+            synchronized(lock) {
+                entry.state = ModuleState.DEGRADED
+                entry.lastError = error.message ?: error::class.java.simpleName
+            }
+            if (error is Error) throw error
+            return synchronized(lock) { entry.snapshot() }
+        }
+        return synchronized(lock) {
+            entry.state = successState
+            entry.lastError = null
             entry.snapshot()
         }
     }
 
-    @Synchronized
-    fun suspend(id: String): ModuleSnapshot {
-        val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
-        if (entry.state == ModuleState.ACTIVE) {
-            ensureNoActiveDependents(id)
-            try {
-                entry.module.onStop()
-                entry.state = ModuleState.SUSPENDED
-                entry.lastError = null
-            } catch (error: Exception) {
-                entry.state = ModuleState.DEGRADED
-                entry.lastError = error.message ?: error::class.java.simpleName
-            }
+    private fun requireNotLoading(entry: Entry, id: String) {
+        check(entry.state != ModuleState.LOADING) {
+            "Module lifecycle operation already in progress: $id"
         }
-        return entry.snapshot()
     }
 
-    @Synchronized
-    fun deactivate(id: String): ModuleSnapshot {
-        val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
-        if (entry.state == ModuleState.ACTIVE || entry.state == ModuleState.SUSPENDED) {
-            ensureNoActiveDependents(id)
-            try {
-                if (entry.state == ModuleState.ACTIVE) entry.module.onStop()
-                entry.state = ModuleState.STOPPED
-                entry.lastError = null
-            } catch (error: Exception) {
-                entry.state = ModuleState.DEGRADED
-                entry.lastError = error.message ?: error::class.java.simpleName
-            }
-        }
-        return entry.snapshot()
-    }
-
-    @Synchronized
-    fun disable(id: String): ModuleSnapshot {
-        val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
-        // Preserve diagnostic state; disabling must not erase an unresolved failure.
-        if (entry.state == ModuleState.DEGRADED) return entry.snapshot()
-        if (entry.state == ModuleState.ACTIVE || entry.state == ModuleState.SUSPENDED) {
-            deactivate(id)
-            // Do not hide a failed shutdown by reporting the module as disabled.
-            if (entry.state != ModuleState.STOPPED) return entry.snapshot()
-        }
-        entry.state = ModuleState.DISABLED
-        return entry.snapshot()
-    }
-
-    @Synchronized fun snapshot(id: String): ModuleSnapshot? = entries[id]?.snapshot()
-    @Synchronized fun snapshots(): List<ModuleSnapshot> = entries.values.map { it.snapshot() }
-
-    private fun ensureNoActiveDependents(id: String) {
+    private fun ensureNoActiveDependentsLocked(id: String) {
+        // LOADING dependents may be completing onStart() or onStop(); stopping
+        // their provider during either transition would violate dependency order.
         val dependents = entries.values
-            .filter { it.state == ModuleState.ACTIVE && id in it.descriptor.dependencies }
+            .filter {
+                (it.state == ModuleState.ACTIVE || it.state == ModuleState.LOADING) &&
+                    id in it.descriptor.dependencies
+            }
             .map { it.descriptor.id }
         require(dependents.isEmpty()) {
-            "Cannot stop $id while dependent modules are active: ${dependents.joinToString()}"
+            "Cannot stop $id while dependent modules are active or transitioning: ${dependents.joinToString()}"
         }
     }
 
