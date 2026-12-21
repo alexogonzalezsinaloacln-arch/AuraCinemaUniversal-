@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var cachedApps: List<AppEntry> = emptyList()
     private var searchQuery: String = ""
     private var searchInput: EditText? = null
+    private var themeChipViews: List<View> = emptyList()
     private var nowPlayingWidget: NowPlayingWidget? = null
 
     private val favoritePreferences by lazy {
@@ -134,14 +135,30 @@ class MainActivity : Activity() {
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
             setTextColor(this@MainActivity.foreground)
-            textSize = AuraDesignTokens.Typography.BODY_SP
+            textSize = AuraDesignTokens.Typography.SEARCH_HINT_SP
             setSingleLine(true)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-            setPadding(dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP))
-            background = rounded(surface, dp(AuraDesignTokens.Spacing.XS_DP)).apply {
-                setStroke(dp(AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP), themePalette.borderSubtle)
-            }
+            minHeight = dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
+            setPadding(
+                dp(AuraDesignTokens.Spacing.SEARCH_HORIZONTAL_PADDING_DP),
+                dp(AuraDesignTokens.Spacing.SEARCH_VERTICAL_PADDING_DP),
+                dp(AuraDesignTokens.Spacing.SEARCH_HORIZONTAL_PADDING_DP),
+                dp(AuraDesignTokens.Spacing.SEARCH_VERTICAL_PADDING_DP)
+            )
+            background = AuraViewStyles.focusableControl(
+                this@MainActivity, focused = false, palette = themePalette
+            )
             contentDescription = "Buscar aplicaciones instaladas"
+            setOnFocusChangeListener { view, focused ->
+                view.background = AuraViewStyles.focusableControl(
+                    this@MainActivity, focused = focused, palette = themePalette
+                )
+                AuraMotion.animateScale(
+                    view,
+                    if (focused) AuraDesignTokens.Focus.SCALE else 1f,
+                    AuraDesignTokens.Focus.SCALE_DURATION_MS
+                )
+            }
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -152,7 +169,14 @@ class MainActivity : Activity() {
             })
         }
         root.addView(searchInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
+        ).apply { bottomMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
+        AuraDpadNavigation.connectHomeNavigation(
+            themeControls = themeChipViews,
+            searchField = searchInput!!,
+            appTiles = emptyList(),
+            columns = APP_GRID_COLUMNS
+        )
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
@@ -224,7 +248,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
             ).apply { marginEnd = dp(AuraDesignTokens.Spacing.XS_DP) })
         }
-        AuraDpadNavigation.connectLinear(themeChips)
+        themeChipViews = themeChips
         return selector
     }
 
@@ -250,6 +274,14 @@ class MainActivity : Activity() {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
             container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
+            searchInput?.let {
+                AuraDpadNavigation.connectHomeNavigation(
+                    themeControls = themeChipViews,
+                    searchField = it,
+                    appTiles = emptyList(),
+                    columns = APP_GRID_COLUMNS
+                )
+            }
             return
         }
 
@@ -262,7 +294,13 @@ class MainActivity : Activity() {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    setPadding(dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP))
+                    setPadding(
+                        dp(AuraDesignTokens.Spacing.APP_TILE_HORIZONTAL_PADDING_DP),
+                        dp(AuraDesignTokens.Spacing.APP_TILE_VERTICAL_PADDING_DP),
+                        dp(AuraDesignTokens.Spacing.APP_TILE_HORIZONTAL_PADDING_DP),
+                        dp(AuraDesignTokens.Spacing.APP_TILE_VERTICAL_PADDING_DP)
+                    )
+                    minimumHeight = dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
                     background = AuraViewStyles.focusableTile(this@MainActivity, focused = false, palette = themePalette)
                     isFocusable = true
                     isClickable = true
@@ -287,6 +325,7 @@ class MainActivity : Activity() {
                 val icon = ImageView(this).apply {
                     setImageDrawable(app.resolveInfo.loadIcon(packageManager))
                     scaleType = ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
                 appTiles.add(tile)
                 tile.addView(icon, LinearLayout.LayoutParams(dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP), dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP)))
@@ -297,7 +336,8 @@ class MainActivity : Activity() {
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     maxLines = 2
-                    setPadding(0, dp(AuraDesignTokens.Spacing.XS_DP), 0, 0)
+                    setPadding(0, dp(AuraDesignTokens.Spacing.APP_TILE_LABEL_TOP_GAP_DP), 0, 0)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP)))
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(AuraDesignTokens.Spacing.APP_TILE_HEIGHT_DP), 1f).apply {
@@ -309,7 +349,14 @@ class MainActivity : Activity() {
             }
             container.addView(row)
         }
-        AuraDpadNavigation.connectGrid(appTiles, columns = 4, upBoundaryId = searchInput?.id)
+        searchInput?.let {
+            AuraDpadNavigation.connectHomeNavigation(
+                themeControls = themeChipViews,
+                searchField = it,
+                appTiles = appTiles,
+                columns = APP_GRID_COLUMNS
+            )
+        }
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
         if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
@@ -371,6 +418,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val CONTENT_ID = 0x00A001
+        private const val APP_GRID_COLUMNS = 4
         private const val KEY_FAVORITES = "favorite_components"
         private const val THEME_PREFERENCES = "aura_theme_preferences"
         private const val KEY_SELECTED_THEME = "selected_theme"
