@@ -1,0 +1,44 @@
+package com.auracinema.universal.core.catalog
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppCatalogTest {
+    private fun app(id: String, title: String, packageName: String = "example.$id") =
+        AppDescriptor(id, packageName, "$packageName.MainActivity", title,
+            AppCategoryClassifier.classify(packageName))
+
+    @Test
+    fun knownStreamingAndMusicPackagesAreCategorized() {
+        assertEquals(AppCategory.STREAMING, AppCategoryClassifier.classify("com.netflix.ninja"))
+        assertEquals(AppCategory.MUSIC, AppCategoryClassifier.classify("com.spotify.tv.android"))
+    }
+
+    @Test
+    fun unknownPackagesRemainOther() {
+        assertEquals(AppCategory.OTHER, AppCategoryClassifier.classify("org.example.unknown"))
+    }
+
+    @Test
+    fun searchIsCaseInsensitiveAndTrimsWhitespace() {
+        val result = AppCatalogPolicy.filterAndSort(
+            listOf(app("netflix", "Netflix"), app("spotify", "Spotify")), "  NET ", emptySet())
+        assertEquals(listOf("netflix"), result.map { it.id })
+    }
+
+    @Test
+    fun favoritesSortBeforeOtherAppsAndTitlesSortAlphabetically() {
+        val apps = listOf(app("z", "Zeta"), app("b", "Beta"), app("a", "Alpha"))
+        val result = AppCatalogPolicy.filterAndSort(apps, "", setOf("z", "b"))
+        assertEquals(listOf("b", "z", "a"), result.map { it.id })
+    }
+
+    @Test
+    fun duplicateIdsAreRemoved() {
+        val result = AppCatalogPolicy.filterAndSort(
+            listOf(app("same", "First"), app("same", "Second")), "", emptySet())
+        assertEquals(1, result.size)
+        assertTrue(result.single().title == "First")
+    }
+}
