@@ -1,53 +1,79 @@
 # Product and Engineering Roadmap
 
-This roadmap records intent, not completed functionality. Dates and release promises are intentionally omitted until feasibility, staffing, and test capacity are known.
+This roadmap records engineering intent and verified progress. A design or specification is not a completed feature. No release dates are promised before implementation and test capacity are known.
 
-## Phase 0 — Foundation
-- [x] Establish product principles and universal architecture baseline.
-- [x] Define platform/client and adapter strategy.
-- [x] Establish security and privacy baseline.
-- [ ] Select license and contribution governance.
-- [ ] Add CI, formatting, static analysis, dependency scanning, and secret scanning.
-- [ ] Define supported-device test matrix and acceptance criteria.
+## Canonical module build order
 
-## Phase 1 — Android TV / Google TV reference client
-- [x] Create minimal project/build structure and application shell.
-- [ ] Implement remote-first navigation, focus restoration, and back behavior.
-- [x] Implement Android installed-app discovery and launch using scoped package visibility (CI verified; physical-device validation pending).
-- [ ] Add favorites, preferences, search entry point, clock, and optional weather integration (local favorites and search implemented; shared catalog policy added; settings, clock/weather, and device validation pending).
-- [ ] Validate coexistence with system launcher and essential OS services.
-- [ ] Measure startup, memory, CPU, and navigation latency on reference hardware.
+00. AURA CORE
+01. AURA DESIGN SYSTEM
+02. AURA HOME
+03. AURA APP CATALOG
+04. AURA MEDIA ENGINE
+05. AURA CINEMA
+06. AURA AUDIO ENGINE
+07. AURA AMBIENT
+08. AURA CONNECT
+09. AURA AI
+10. AURA DISPLAY
+11. AURA SYSTEM
+12. AURA SECURITY
+13. AURA COMMUNITY
+14. AURA PLATFORM ADAPTERS
+15. AURA QUALITY & INTEGRATION
 
-## Phase 1.5 — AURA APP CATALOG foundation\n- [x] Define platform-neutral app descriptor, categories, conservative package hints, search, de-duplication, and favorite-first ordering.\n- [x] Document Installed versus Discover, official-store preference, compatibility evidence, and safe installation boundaries.\n- [ ] Implement curated Discover metadata feed with verifiable official sources and per-device availability.\n- [ ] Integrate approved store detail/install flows where supported by the target platform.\n- [ ] Add app catalog UI, category filters, publisher/source details, and compatibility states.\n\n## Phase 2 — Cinema experience
-- [ ] Build content presentation interfaces and metadata provider adapters.
-- [ ] Implement configurable hero artwork and themes.
-- [ ] Define licensing, attribution, caching, and provider terms before catalog integration.
-- [ ] Add screensaver/ambient mode with user-controlled network and power behavior.
+Build modules in this order. Runtime activation remains demand-driven; this is not a requirement to keep every module loaded.
 
-## Phase 3 — AURA AUDIO ENGINE
-- [ ] Specify supported DSP pipeline and processing scope per platform.
-- [ ] Implement safe preamp, EQ, limiter, and clipping protection where permitted.
-- [ ] Detect active audio route and negotiated channel/format information where exposed.
-- [ ] Test Bluetooth, analog, USB, HDMI ARC/eARC, optical/coaxial only on devices that expose usable APIs.
-- [ ] Publish measured support matrix; do not infer codec or surround support from UI settings.
+## Module 00 — AURA CORE (current priority)
 
-## Phase 4 — AURA CONNECT and services
-- [ ] Define integration boundaries and consent model for assistants and smart-home platforms.
-- [ ] Prototype optional backend services and evaluate Cloudflare architecture.
-- [ ] Add authenticated sync and service observability without making core navigation network-dependent.
+- [x] Define module IDs and canonical build order.
+- [x] Add application-scoped composition root.
+- [x] Add shared event bus and module registry foundations.
+- [x] Add versioned global settings foundation and capability registry.
+- [x] Document dependency, lifecycle, security and performance contracts.
+- [ ] Add dependency-cycle and missing-dependency validation.
+- [ ] Add module lifecycle and failure-isolation unit tests.
+- [ ] Add settings migration tests.
+- [ ] Add structured diagnostics and startup/resource measurements.
+- [ ] Verify CORE initialization and behavior on Android TV reference hardware.
 
-## Phase 5 — AURA COMMUNITY
-- [ ] Feature proposals and structured feedback.
-- [ ] Discussion, voting, spam controls, and moderation workflow.
-- [ ] Public status labels: proposed, evaluating, planned, in progress, shipped, declined.
-- [ ] Explain decisions and preserve a transparent changelog.
+## Subsequent modules
 
-## Phase 6 — Additional platforms
-- [ ] Complete feasibility studies for each target TV operating system.
-- [ ] Build platform-specific clients and adapters only where supported by official SDKs and policies.
-- [ ] Validate architecture/CPU variants and distribution requirements.
-- [ ] Publish per-platform release and support matrices.
+### 01 — AURA DESIGN SYSTEM
+- [ ] Design tokens, Cinema Gold theme and user-selectable themes.
+- [ ] TV-first components, D-pad focus, typography, spacing and motion policy.
+- [ ] Contrast, accessibility and reduced-motion behavior.
+
+### 02 — AURA HOME
+- [ ] Hero area, favorites, navigation and responsive TV layout.
+- [ ] Global overlay host and focus restoration.
+- [ ] Persistent Now Playing surface using MEDIA contracts.
+
+### 03 — AURA APP CATALOG
+- [x] Platform-neutral app descriptor and Android discovery foundation.
+- [ ] Full catalog UI, categories, filtering and compatibility evidence.
+- [ ] Official-store discovery and safe launch/install handoffs.
+
+### 04 — AURA MEDIA ENGINE
+- [x] Initial external Android media-session bridge and compact Now Playing widget foundation.
+- [x] Initial PiP capability helper for AURA-owned playback.
+- [ ] Integrate shared overlay host across all AURA modules.
+- [ ] Build AURA-owned playback surface and internal mini-player.
+- [ ] Validate external PiP handoff only for apps that implement Android PiP.
+- [ ] Verify remote controls, lifecycle, DRM boundaries and target-device behavior.
+
+### 05–15
+- [ ] AURA CINEMA: content interfaces, metadata adapters, artwork, licensing and screensaver.
+- [ ] AURA AUDIO ENGINE: safe DSP, EQ, limiter, route/format capability detection and measured compatibility.
+- [ ] AURA AMBIENT: smart-light integrations, scenes and ambient experiences.
+- [ ] AURA CONNECT: device integrations and consent-based automation.
+- [ ] AURA AI: optional assistant providers and user-controlled permissions.
+- [ ] AURA DISPLAY: display capability reporting and supported picture controls.
+- [ ] AURA SYSTEM: settings, diagnostics and safe system handoffs.
+- [ ] AURA SECURITY: privacy controls, update integrity and secure storage.
+- [ ] AURA COMMUNITY: proposals, voting, moderation and transparent status.
+- [ ] AURA PLATFORM ADAPTERS: independently validated clients for supported TV platforms.
+- [ ] AURA QUALITY & INTEGRATION: CI, device matrix, performance, regression and release gates.
 
 ## Definition of done
 
-A feature is complete only when implementation, tests, permissions, accessibility, performance impact, failure behavior, documentation, and device evidence are reviewed. A roadmap checkbox must not be marked complete based only on a design, mockup, or untested build.
+A module is complete only after implementation, automated tests, integration tests, permission review, accessibility, performance measurements, failure behavior, documentation and relevant device evidence. Do not mark a feature complete because a mockup, contract or untested build exists.
