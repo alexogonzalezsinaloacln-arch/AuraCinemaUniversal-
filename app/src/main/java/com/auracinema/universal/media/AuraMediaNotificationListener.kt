@@ -44,16 +44,27 @@ object MediaSessionHub {
     }
 
     /** Commands are sent to the active app's session; AURA never decodes its audio. */
-    fun playPause(): Boolean = runCommand { controller ->
-        val state = controller.playbackState?.state
-        if (state == PlaybackState.STATE_PLAYING) controller.transportControls.pause()
-        else controller.transportControls.play()
+    fun playPause(): Boolean {
+        if (latest.firstOrNull()?.canPlayPause != true) return false
+        return runCommand { controller ->
+            val state = controller.playbackState?.state
+            if (state == PlaybackState.STATE_PLAYING) controller.transportControls.pause()
+            else controller.transportControls.play()
+        }
     }
 
-    fun skipNext(): Boolean = runCommand { it.transportControls.skipToNext() }
-    fun skipPrevious(): Boolean = runCommand { it.transportControls.skipToPrevious() }
+    fun skipNext(): Boolean {
+        if (latest.firstOrNull()?.canSkipNext != true) return false
+        return runCommand { it.transportControls.skipToNext() }
+    }
+
+    fun skipPrevious(): Boolean {
+        if (latest.firstOrNull()?.canSkipPrevious != true) return false
+        return runCommand { it.transportControls.skipToPrevious() }
+    }
+
     fun seekTo(positionMs: Long): Boolean {
-        if (positionMs < 0L) return false
+        if (positionMs < 0L || latest.firstOrNull()?.canSeek != true) return false
         return runCommand { it.transportControls.seekTo(positionMs) }
     }
 
