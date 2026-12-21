@@ -203,6 +203,23 @@ class MainActivity : Activity() {
                 isFocusable = true
                 isClickable = true
                 contentDescription = "Cambiar tema a ${option.name}${if (selected) ", seleccionado" else ""}"
+                setOnFocusChangeListener { view, focused ->
+                    val emphasized = selected || focused
+                    view.background = rounded(
+                        if (emphasized) option.surfaceFocused else option.surface,
+                        dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
+                    ).apply {
+                        setStroke(
+                            dp(if (focused || selected) AuraDesignTokens.Focus.BORDER_WIDTH_DP else 1f),
+                            if (focused || selected) option.focusOutline else option.borderSubtle
+                        )
+                    }
+                    chip.setTextColor(if (emphasized) option.gold else option.textSecondary)
+                    chip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
+                    view.animate().scaleX(targetScale).scaleY(targetScale)
+                        .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+                }
                 setOnClickListener {
                     getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE).edit()
                         .putString(KEY_SELECTED_THEME, option.id)
@@ -211,7 +228,7 @@ class MainActivity : Activity() {
                 }
             }
             selector.addView(chip, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
             ).apply { marginEnd = dp(8) })
         }
         return selector
