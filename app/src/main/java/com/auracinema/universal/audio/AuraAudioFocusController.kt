@@ -47,11 +47,12 @@ class AuraAudioFocusController(
     @Synchronized
     fun hasFocusRequest(): Boolean = requested && !closed
 
+    @Synchronized
     private fun dispatch(change: AuraAudioFocusChange) {
-        synchronized(this) {
-            if (closed || !requested) return
-        }
+        if (closed || !requested) return
         try {
+            // Serialize delivery with close(): once close() returns, no callback
+            // can still be in flight or begin afterward.
             onFocusChanged(change)
         } catch (_: RuntimeException) {
             // Consumer failures must not escape into Android's audio callback.
