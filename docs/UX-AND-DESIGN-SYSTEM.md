@@ -52,3 +52,7 @@ Scale tokens across 720p, 1080p and 4K without linear asset-memory growth. Prefe
 ## AURA HOME — catalog navigation increment
 
 The Android reference client exposes four remote-focusable catalog sections: All, Favorites, Cinema (streaming/video-player categories) and Music. Section selection composes with case-insensitive search and the existing favorite-first ordering. Favorites remain local to the device. Explicit linear D-pad links are assigned to the section controls. When the app list refreshes while one of its tiles has focus, the matching tile is restored when possible; changing a section leaves focus on the navigation control. This increment does not yet implement the shared global overlay host or claim hardware-validated remote behavior.
+
+## AURA APP CATALOG — classification increment
+
+The shared Android catalog classifier now uses normalized package IDs first and the visible application label as a fallback. Known Poweramp package IDs classify as Music; SmartTube and common video-player package patterns classify as Video Player. Unknown packages and unverified labels remain Other rather than being assigned a guessed category. This is only a navigation hint: it does not assert app compatibility, playback support or safety. Exact package IDs for device-specific apps such as Tizen Cobalto remain pending capture from a real device inventory.
