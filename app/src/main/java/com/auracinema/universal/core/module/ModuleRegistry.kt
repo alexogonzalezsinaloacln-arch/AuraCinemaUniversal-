@@ -57,6 +57,9 @@ class ModuleRegistry {
         val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
         if (entry.state == ModuleState.ACTIVE) return entry.snapshot()
         require(entry.state != ModuleState.DISABLED) { "Module is disabled: $id" }
+        require(entry.state != ModuleState.DEGRADED) {
+            "Module is degraded and requires recovery or re-registration: $id"
+        }
         val graphErrors = validateGraph()
         require(graphErrors.isEmpty()) { graphErrors.joinToString("; ") }
         val missingActive = entry.module.descriptor.dependencies.filter { entries[it]?.state != ModuleState.ACTIVE }
@@ -113,6 +116,8 @@ class ModuleRegistry {
     @Synchronized
     fun disable(id: String): ModuleSnapshot {
         val entry = requireNotNull(entries[id]) { "Unknown module: $id" }
+        // Preserve diagnostic state; disabling must not erase an unresolved failure.
+        if (entry.state == ModuleState.DEGRADED) return entry.snapshot()
         if (entry.state == ModuleState.ACTIVE || entry.state == ModuleState.SUSPENDED) {
             deactivate(id)
             // Do not hide a failed shutdown by reporting the module as disabled.
