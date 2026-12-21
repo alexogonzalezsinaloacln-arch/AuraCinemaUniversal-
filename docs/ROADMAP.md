@@ -54,9 +54,14 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 ## Subsequent modules
 
 ### 01 — AURA DESIGN SYSTEM
-- [ ] Design tokens, Cinema Gold theme and user-selectable themes.
-- [ ] TV-first components, D-pad focus, typography, spacing and motion policy.
-- [ ] Contrast, accessibility and reduced-motion behavior.
+- [x] Establish semantic Cinema Gold color, spacing, shape, typography and motion tokens.
+- [x] Integrate semantic colors, TV safe margin and typography scale into the Android launcher shell.
+- [x] Add shared focus surface/outline tokens and animated focus scaling to app tiles.
+- [x] Raise the app-search control to the 48 dp minimum interactive target.
+- [x] Add automated palette-contrast and focus/target-token regression tests.
+- [ ] Add user-selectable theme definitions and persistence.
+- [ ] Build reusable TV-first components with deterministic D-pad focus.
+- [ ] Complete typography/spacing rollout, reduced-motion behavior and device accessibility review.
 
 ### 02 — AURA HOME
 - [ ] Hero area, favorites, navigation and responsive TV layout.
