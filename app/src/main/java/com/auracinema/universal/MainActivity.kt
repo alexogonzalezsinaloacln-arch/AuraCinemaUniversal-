@@ -124,7 +124,11 @@ class MainActivity : Activity() {
         if (apps.isEmpty()) {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
-            container.addView(TextView(this).apply {\n                text = message\n                textSize = 14f\n                setTextColor(muted)\n            })
+            container.addView(TextView(this).apply {
+                text = message
+                textSize = 14f
+                setTextColor(muted)
+            })
             return
         }
 
@@ -184,7 +188,7 @@ class MainActivity : Activity() {
         AuraDpadNavigation.connectGrid(appTiles, columns = 4, upBoundaryId = homeScreen.searchInput.id)
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        if (restoreCatalogFocus || (homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)) {
+        if (restoreCatalogFocus || (!homeScreen.searchInput.hasFocus() && window.decorView.findFocus() == null)) {
             focusTarget?.requestFocus()
         }
     }
@@ -292,7 +296,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun label(value: String, size: Float, color: Int, bold: Boolean) =\n        TextView(this).apply {\n            text = value\n            textSize = size\n            setTextColor(color)\n            if (bold) typeface = Typeface.DEFAULT_BOLD\n        }\n\n    private fun dp(value: Int): Int = dp(value.toFloat())
+    private fun label(value: String, size: Float, color: Int, bold: Boolean) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun dp(value: Int): Int = dp(value.toFloat())
 
     private fun dp(value: Float): Int =
         (value * resources.displayMetrics.density).toInt()
