@@ -82,7 +82,7 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add remote-focusable Installed / Discover catalog tabs and category-based official Google Play search handoffs with browser fallback.
 - [ ] Complete full catalog presentation, including verified compatibility metadata and install-state-aware recommendations.
 - [ ] Verify package IDs for user-reported apps (including Tizen Cobalto) from actual device inventory; unknown IDs remain Other until confirmed.
-- [ ] Official-store discovery and safe launch/install handoffs.
+- [x] Open official Google Play category search with a browser fallback; install remains an explicit user action in the store.
 
 ### 04 — AURA MEDIA ENGINE
 - [x] Initial external Android media-session bridge and compact Now Playing widget foundation.

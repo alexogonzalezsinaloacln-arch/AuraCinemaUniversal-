@@ -100,12 +100,22 @@ class AuraHomeScreenTest {
             onCatalogModeSelected = {},
             onDiscoverCategorySelected = {}
         )
-        var clicked = false
-        val card = screen.createDiscoverCategoryCard("Música", "Audio", { clicked = true })
+        var selectedCategory: String? = null
+        val callbackScreen = AuraHomeScreen(
+            activity = activity,
+            palette = AuraThemes.CINEMA_GOLD,
+            selectedFilter = { HomeFilter.ALL },
+            onSearchChanged = {},
+            onFilterSelected = {},
+            onThemeSelected = {},
+            onCatalogModeSelected = {},
+            onDiscoverCategorySelected = { selectedCategory = it }
+        )
+        val card = callbackScreen.createDiscoverCategoryCard("Música", "Audio")
 
         assertTrue(card.isFocusable)
         card.performClick()
-        assertTrue(clicked)
+        assertEquals("Música", selectedCategory)
     }
 
     @Test

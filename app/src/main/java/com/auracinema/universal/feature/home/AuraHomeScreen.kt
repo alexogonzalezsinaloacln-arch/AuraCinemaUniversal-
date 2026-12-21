@@ -179,9 +179,8 @@ class AuraHomeScreen(
     fun createDiscoverCategoryCard(
         title: String,
         description: String,
-        onClick: () -> Unit
     ): View = TextView(activity).apply {
-        text = "$title\\n$description\\nABRIR EN TIENDA OFICIAL  ›"
+        text = "$title\n$description\nABRIR EN TIENDA OFICIAL  ›"
         textSize = 14f
         setTextColor(palette.textPrimary)
         setPadding(dp(18), dp(14), dp(18), dp(14))
@@ -204,10 +203,9 @@ class AuraHomeScreen(
                 )
             }
         }
-        setOnClickListener { onClick() }
+        setOnClickListener { onDiscoverCategorySelected(title) }
     }
 
-    
     private fun buildCatalogTabs(): View {
         val tabs = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL

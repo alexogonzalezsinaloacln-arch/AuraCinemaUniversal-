@@ -183,9 +183,7 @@ class MainActivity : Activity() {
                 "Herramientas" to "Utilidades y aplicaciones para tu pantalla"
             )
             categories.forEach { (title, description) ->
-                container.addView(homeScreen.createDiscoverCategoryCard(title, description) {
-                    openStoreSearch(title)
-                }, LinearLayout.LayoutParams(
+                container.addView(homeScreen.createDiscoverCategoryCard(title, description), LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(8) })
             }
