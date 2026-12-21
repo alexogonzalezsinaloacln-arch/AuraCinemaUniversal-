@@ -42,6 +42,30 @@ class AuraDesignTokensTest {
     }
 
     @Test
+    fun spacingTypographyAndMotionTokensArePositiveAndOrdered() {
+        assertTrue(AuraDesignTokens.Spacing.XXS_DP > 0f)
+        assertTrue(AuraDesignTokens.Spacing.XS_DP > AuraDesignTokens.Spacing.XXS_DP)
+        assertTrue(AuraDesignTokens.Spacing.SM_DP > AuraDesignTokens.Spacing.XS_DP)
+        assertTrue(AuraDesignTokens.Spacing.MD_DP > AuraDesignTokens.Spacing.SM_DP)
+        assertTrue(AuraDesignTokens.Spacing.LG_DP > AuraDesignTokens.Spacing.MD_DP)
+        assertTrue(AuraDesignTokens.Spacing.XL_DP > AuraDesignTokens.Spacing.LG_DP)
+        assertTrue(AuraDesignTokens.Spacing.HERO_HEIGHT_DP > AuraDesignTokens.Spacing.APP_TILE_HEIGHT_DP)
+        assertTrue(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP > 0f)
+        assertTrue(AuraDesignTokens.Spacing.ROOT_BOTTOM_PADDING_DP > 0f)
+        assertTrue(AuraDesignTokens.Spacing.SECTION_TOP_GAP_DP > 0f)
+        assertTrue(AuraDesignTokens.Spacing.CONTROL_GAP_DP > 0f)
+        assertTrue(AuraDesignTokens.Typography.FOOTNOTE_SP > 0f)
+        assertTrue(AuraDesignTokens.Typography.LABEL_SP > AuraDesignTokens.Typography.FOOTNOTE_SP)
+        assertTrue(AuraDesignTokens.Typography.CONTROL_SP > AuraDesignTokens.Typography.LABEL_SP)
+        assertTrue(AuraDesignTokens.Typography.APP_TITLE_SP > AuraDesignTokens.Typography.CONTROL_SP)
+        assertTrue(AuraDesignTokens.Typography.BODY_SP > AuraDesignTokens.Typography.LABEL_SP)
+        assertTrue(AuraDesignTokens.Typography.TITLE_SP > AuraDesignTokens.Typography.BODY_SP)
+        assertTrue(AuraDesignTokens.Motion.QUICK_MS > 0L)
+        assertTrue(AuraDesignTokens.Motion.STANDARD_MS >= AuraDesignTokens.Motion.QUICK_MS)
+        assertTrue(AuraDesignTokens.Motion.EMPHASIS_MS >= AuraDesignTokens.Motion.STANDARD_MS)
+    }
+
+    @Test
     fun interactiveTargetMeetsMinimumTouchSize() {
         assertTrue(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP >= 48f)
         assertTrue(AuraDesignTokens.Focus.BORDER_WIDTH_DP >= 2f)

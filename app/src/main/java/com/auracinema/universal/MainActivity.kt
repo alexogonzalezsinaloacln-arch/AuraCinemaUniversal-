@@ -25,6 +25,7 @@ import com.auracinema.universal.ui.theme.AuraViewStyles
 import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraDpadNavigation
+import com.auracinema.universal.ui.theme.AuraMotion
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -90,7 +91,7 @@ class MainActivity : Activity() {
                 dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),
                 dp(AuraDesignTokens.Spacing.LG_DP),
                 dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),
-                dp(20f)
+                dp(AuraDesignTokens.Spacing.ROOT_BOTTOM_PADDING_DP)
             )
         }
 
@@ -105,40 +106,40 @@ class MainActivity : Activity() {
         root.addView(header)
         root.addView(buildThemePicker(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) })
+        ).apply { topMargin = dp(AuraDesignTokens.Spacing.SM_DP) })
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(28), dp(18), dp(28), dp(18))
+            setPadding(dp(AuraDesignTokens.Spacing.HERO_HORIZONTAL_PADDING_DP), dp(AuraDesignTokens.Spacing.HERO_VERTICAL_PADDING_DP), dp(AuraDesignTokens.Spacing.HERO_HORIZONTAL_PADDING_DP), dp(AuraDesignTokens.Spacing.HERO_VERTICAL_PADDING_DP))
             setBackground(rounded(AuraDesignTokens.Colors.SURFACE_HERO, dp(AuraDesignTokens.Shape.CARD_RADIUS_DP)))
         }
         hero.addView(label("EXPERIENCIA DE ENTRETENIMIENTO", AuraDesignTokens.Typography.LABEL_SP, gold, true))
         hero.addView(label("Tu cine. Tu música. Tu espacio.", AuraDesignTokens.Typography.TITLE_SP, foreground, true).apply {
-            setPadding(0, dp(10), 0, dp(6))
+            setPadding(0, dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP), 0, dp(AuraDesignTokens.Spacing.HERO_TITLE_BOTTOM_GAP_DP))
         })
         hero.addView(label("Una plataforma abierta, modular y diseñada para tu pantalla.",
             AuraDesignTokens.Typography.BODY_SP, muted, false))
         root.addView(hero, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(142)).apply { topMargin = dp(22) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.HERO_HEIGHT_DP)).apply { topMargin = dp(AuraDesignTokens.Spacing.HERO_TOP_GAP_DP) })
 
         root.addView(label("TUS APLICACIONES", AuraDesignTokens.Typography.SUBTITLE_SP, gold, true).apply {
-            setPadding(0, dp(20), 0, dp(4))
+            setPadding(0, dp(AuraDesignTokens.Spacing.SECTION_TOP_GAP_DP), 0, dp(AuraDesignTokens.Spacing.XXS_DP))
         })
         root.addView(label("Mantén pulsado OK sobre una aplicación para añadirla o quitarla de favoritos.",
-            11f, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
+            AuraDesignTokens.Typography.LABEL_SP, muted, false).apply { setPadding(0, 0, 0, dp(AuraDesignTokens.Spacing.XS_DP)) })
 
         searchInput = EditText(this).apply {
             id = View.generateViewId()
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
             setTextColor(this@MainActivity.foreground)
-            textSize = 15f
+            textSize = AuraDesignTokens.Typography.BODY_SP
             setSingleLine(true)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.MD_DP - 2f), dp(AuraDesignTokens.Spacing.XS_DP))
-            background = rounded(surface, dp(8)).apply {
-                setStroke(dp(1), themePalette.borderSubtle)
+            background = rounded(surface, dp(AuraDesignTokens.Spacing.XS_DP)).apply {
+                setStroke(dp(AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP), themePalette.borderSubtle)
             }
             contentDescription = "Buscar aplicaciones instaladas"
             addTextChangedListener(object : android.text.TextWatcher {
@@ -151,7 +152,7 @@ class MainActivity : Activity() {
             })
         }
         root.addView(searchInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(10f) })
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)).apply { bottomMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
@@ -165,12 +166,12 @@ class MainActivity : Activity() {
         nowPlayingWidget = NowPlayingWidget(this)
         root.addView(nowPlayingWidget, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) })
+        ).apply { topMargin = dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP) })
 
-        root.addView(label("AURA CINEMA  •  EDICIÓN FUNDACIONAL", 10f, Color.GRAY, false).apply {
+        root.addView(label("AURA CINEMA  •  EDICIÓN FUNDACIONAL", AuraDesignTokens.Typography.FOOTNOTE_SP, Color.GRAY, false).apply {
             gravity = Gravity.END
             setTextColor(muted)
-            setPadding(0, dp(10), 0, 0)
+            setPadding(0, dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP), 0, 0)
         })
         return root
     }
@@ -182,18 +183,18 @@ class MainActivity : Activity() {
             contentDescription = "Selector de tema visual"
         }
         selector.addView(label("TEMA", AuraDesignTokens.Typography.LABEL_SP, muted, true).apply {
-            setPadding(0, 0, dp(10), 0)
+            setPadding(0, 0, dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP), 0)
         })
         val themeChips = mutableListOf<View>()
         AuraThemes.ALL.forEach { option ->
             val selected = option.id == themePalette.id
             val chip = TextView(this).apply {
                 text = option.name
-                textSize = 12f
+                textSize = AuraDesignTokens.Typography.CONTROL_SP
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 setTextColor(if (selected) option.gold else option.textSecondary)
                 gravity = Gravity.CENTER
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setPadding(dp(AuraDesignTokens.Spacing.SM_DP), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.SM_DP), dp(AuraDesignTokens.Spacing.XS_DP))
                 background = rounded(
                     if (selected) option.surfaceFocused else option.surface,
                     dp(AuraDesignTokens.Shape.CONTROL_RADIUS_DP)
@@ -221,8 +222,7 @@ class MainActivity : Activity() {
                     focusedChip.setTextColor(if (emphasized) option.gold else option.textSecondary)
                     focusedChip.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                     val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
-                    view.animate().scaleX(targetScale).scaleY(targetScale)
-                        .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+                    AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS)
                 }
                 setOnClickListener {
                     getSharedPreferences(THEME_PREFERENCES, MODE_PRIVATE).edit()
@@ -234,7 +234,7 @@ class MainActivity : Activity() {
             themeChips.add(chip)
             selector.addView(chip, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
-            ).apply { marginEnd = dp(8) })
+            ).apply { marginEnd = dp(AuraDesignTokens.Spacing.XS_DP) })
         }
         AuraDpadNavigation.connectLinear(themeChips)
         return selector
@@ -261,7 +261,7 @@ class MainActivity : Activity() {
         if (apps.isEmpty()) {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
-            container.addView(label(message, 14f, muted, false))
+            container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
             return
         }
 
@@ -274,7 +274,7 @@ class MainActivity : Activity() {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    setPadding(dp(8), dp(10), dp(8), dp(10))
+                    setPadding(dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP), dp(AuraDesignTokens.Spacing.XS_DP), dp(AuraDesignTokens.Spacing.CONTROL_GAP_DP))
                     background = AuraViewStyles.focusableTile(this@MainActivity, focused = false, palette = themePalette)
                     isFocusable = true
                     isClickable = true
@@ -293,8 +293,7 @@ class MainActivity : Activity() {
                     setOnFocusChangeListener { view, focused ->
                         view.background = AuraViewStyles.focusableTile(this@MainActivity, focused, palette = themePalette)
                         val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
-                        view.animate().scaleX(targetScale).scaleY(targetScale)
-                            .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
+                        AuraMotion.animateScale(view, targetScale, AuraDesignTokens.Focus.SCALE_DURATION_MS)
                     }
                 }
                 val icon = ImageView(this).apply {
@@ -302,23 +301,23 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
                 appTiles.add(tile)
-                tile.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
+                tile.addView(icon, LinearLayout.LayoutParams(dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP), dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP)))
                 tile.addView(TextView(this).apply {
                     text = (if (isFavorite) "★ " else "") + app.label
-                    textSize = 13f
+                    textSize = AuraDesignTokens.Typography.APP_TITLE_SP
                     setTextColor(this@MainActivity.foreground)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     maxLines = 2
-                    setPadding(0, dp(8), 0, 0)
+                    setPadding(0, dp(AuraDesignTokens.Spacing.XS_DP), 0, 0)
                 }, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(100), 1f).apply {
-                    setMargins(dp(4), dp(4), dp(4), dp(4))
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(AuraDesignTokens.Spacing.APP_ICON_SIZE_DP)))
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(AuraDesignTokens.Spacing.APP_TILE_HEIGHT_DP), 1f).apply {
+                    setMargins(dp(AuraDesignTokens.Spacing.XXS_DP), dp(AuraDesignTokens.Spacing.XXS_DP), dp(AuraDesignTokens.Spacing.XXS_DP), dp(AuraDesignTokens.Spacing.XXS_DP))
                 })
             }
             repeat(4 - group.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(100), 1f))
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(AuraDesignTokens.Spacing.APP_TILE_HEIGHT_DP), 1f))
             }
             container.addView(row)
         }
