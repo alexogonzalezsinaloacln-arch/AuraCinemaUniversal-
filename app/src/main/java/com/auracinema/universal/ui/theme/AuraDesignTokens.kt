@@ -30,6 +30,16 @@ object AuraDesignTokens {
         const val XL_DP = 32f
         const val TV_SAFE_MARGIN_DP = 42f
         const val MIN_INTERACTIVE_TARGET_DP = 48f
+        const val ROOT_BOTTOM_PADDING_DP = 20f
+        const val HERO_HORIZONTAL_PADDING_DP = 28f
+        const val HERO_VERTICAL_PADDING_DP = 18f
+        const val HERO_HEIGHT_DP = 142f
+        const val HERO_TOP_GAP_DP = 22f
+        const val SECTION_TOP_GAP_DP = 20f
+        const val CONTROL_GAP_DP = 10f
+        const val HERO_TITLE_BOTTOM_GAP_DP = 6f
+        const val APP_ICON_SIZE_DP = 38f
+        const val APP_TILE_HEIGHT_DP = 100f
     }
 
     object Shape {
@@ -39,7 +49,10 @@ object AuraDesignTokens {
     }
 
     object Typography {
+        const val FOOTNOTE_SP = 10f
         const val LABEL_SP = 11f
+        const val CONTROL_SP = 12f
+        const val APP_TITLE_SP = 13f
         const val BODY_SP = 14f
         const val SUBTITLE_SP = 15f
         const val TITLE_SP = 27f
