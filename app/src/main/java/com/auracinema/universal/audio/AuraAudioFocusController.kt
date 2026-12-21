@@ -1,0 +1,75 @@
+package com.auracinema.universal.audio
+
+/**
+ * Normalized Android audio-focus events. AURA playback policy decides whether
+ * to pause, resume or duck; this controller never changes player volume itself.
+ */
+enum class AuraAudioFocusChange {
+    GAIN,
+    LOSS,
+    LOSS_TRANSIENT,
+    LOSS_TRANSIENT_CAN_DUCK,
+    UNKNOWN
+}
+
+/** Injectable boundary so focus policy can be tested without device audio services. */
+interface AuraAudioFocusPort {
+    fun request(onChange: (AuraAudioFocusChange) -> Unit): Boolean
+    fun abandon()
+}
+
+/**
+ * Owns one audio-focus request for an AURA playback session.
+ *
+ * Requests are idempotent. Focus callbacks received after close are ignored.
+ * A denied request is not treated as permission to start audible playback.
+ */
+class AuraAudioFocusController(
+    private val port: AuraAudioFocusPort,
+    private val onFocusChanged: (AuraAudioFocusChange) -> Unit = {}
+) : AutoCloseable {
+    private var requested = false
+    private var closed = false
+
+    @Synchronized
+    fun request(): Boolean {
+        if (closed) return false
+        if (requested) return true
+        val granted = try {
+            port.request { change -> dispatch(change) }
+        } catch (_: RuntimeException) {
+            false
+        }
+        requested = granted
+        return granted
+    }
+
+    @Synchronized
+    fun hasFocusRequest(): Boolean = requested && !closed
+
+    private fun dispatch(change: AuraAudioFocusChange) {
+        synchronized(this) {
+            if (closed || !requested) return
+        }
+        try {
+            onFocusChanged(change)
+        } catch (_: RuntimeException) {
+            // Consumer failures must not escape into Android's audio callback.
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        if (closed) return
+        closed = true
+        val shouldAbandon = requested
+        requested = false
+        if (shouldAbandon) {
+            try {
+                port.abandon()
+            } catch (_: RuntimeException) {
+                // Native focus cleanup is best-effort and remains idempotent.
+            }
+        }
+    }
+}

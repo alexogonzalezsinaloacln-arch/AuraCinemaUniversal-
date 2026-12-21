@@ -1,9 +1,9 @@
 # AURA AUDIO ENGINE — Engineering Baseline
 
-Status: Android route inspector, opt-in Equalizer wrapper and lifecycle-bound AudioTrack route monitor are merged. AURA-owned MediaPlayer session is implemented in the current review branch; integration of the AudioTrack-specific route monitor remains pending.
+Status: Android route inspector, opt-in Equalizer wrapper, lifecycle-bound AudioTrack route monitor, AURA-owned local MediaPlayer session and Android audio-focus controller are implemented in separate, testable layers. Physical TV Box validation remains pending.
 
 ## Scope
-App-owned playback, route/capability inspection, app-session DSP, output profiles and diagnostics.
+App-owned playback, route/capability inspection, app-session DSP, audio focus, output profiles and diagnostics.
 
 ## Signal boundaries
 - App-session processing is not system-wide processing.
@@ -13,32 +13,34 @@ App-owned playback, route/capability inspection, app-session DSP, output profile
 - User presets and device marketing labels are not evidence of an active negotiated format.
 - Unknown capabilities remain unknown; unavailable capabilities include a reason.
 
-## Implemented and merged
+## Implemented layers
 - Platform-neutral route, signal-format, evidence, capability and processing-scope contracts and conservative DSP admission policy.
 - Android AudioTrack route inspector with conservative Bluetooth, analog, USB, built-in, HDMI ARC/eARC mapping. Generic HDMI remains UNKNOWN.
 - Opt-in Android Equalizer wrapper for an AURA-owned audio session, with band-range validation, explicit enablement, vendor-failure isolation and idempotent release.
 - Lifecycle-bound route-change monitor for one AURA-owned AudioTrack, with initial snapshot, callback registration/unregistration, idempotent close and failure isolation.
-- Shared-domain tests, Android unit tests, Lint, debug APK build and artifact upload passed for PR #25.
+- AURA-owned asynchronous MediaPlayer session for local/content URIs, with explicit prepare/play/pause/seek/completion/error/release lifecycle and opt-in Equalizer attachment to its audio session.
+- Audio-focus controller with an injectable port, idempotent request/release, normalized focus events and exception isolation.
+- Android adapter uses AudioFocusRequest on API 26+ and the legacy AudioManager request API on API 23–25. Focus denial is explicit; no playback is started implicitly.
+- Automated tests cover lifecycle and focus policy boundaries.
 
-## Current review branch
-- Adds an AURA-owned asynchronous MediaPlayer session for local/content URIs.
-- Defines explicit playback states, prepare/play/pause/seek/completion/error/release lifecycle.
-- Exposes only the player's own Android audio session ID and allows opt-in Equalizer attachment to that session.
-- Uses an injectable player port for deterministic lifecycle tests.
-- Rejects network URIs in this initial slice; network playback, DRM, background service and UI integration are not included.
-
-## Pending
-- Integrate the AudioTrack-specific route-change monitor into an owned AudioTrack PCM playback pipeline; MediaPlayer does not expose its internal AudioTrack, so this monitor is not falsely attached to it.
-- Add Android public-API capability reporting for the active AURA-owned signal path.
+## Explicitly outside this slice
+- Network playback, DRM, background service, MediaSession and TV remote integration.
+- AudioTrack PCM playback pipeline; MediaPlayer does not expose its internal AudioTrack, so the AudioTrack route monitor is not attached to it.
+- Automatic pause/resume/duck policy wiring. Focus events are surfaced to the playback owner; the owner must apply product policy.
 - Parametric EQ, preamp and limiter execution with verified signal-format gating.
-- Bluetooth/AUX/USB/HDMI route measurements on target hardware.
 - System-wide DSP, ARC/eARC control, Atmos/DTS and passthrough claims.
+
+## Pending validation
+- Android public-API capability reporting for the active AURA-owned signal path.
+- Bluetooth/AUX/USB/HDMI route measurements on target hardware.
 - TV Box measurements and physical validation.
 
 ## Acceptance sequence
 1. Pass shared-domain and Android unit tests.
 2. Pass Android lint and debug APK build.
 3. Attach effects only to AURA-owned playback session IDs.
-4. Verify vendor failures degrade gracefully and release native resources.
-5. Measure routes and audible output on actual hardware.
-6. Publish only capabilities supported by recorded evidence.
+4. Request focus before audible playback and handle denial explicitly.
+5. Apply pause/resume/duck policy in the playback owner, not in the platform adapter.
+6. Verify vendor failures degrade gracefully and release native resources.
+7. Measure routes and audible output on actual hardware.
+8. Publish only capabilities supported by recorded evidence.
