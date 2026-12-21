@@ -90,9 +90,24 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [ ] Validate external PiP handoff only for apps that implement Android PiP.
 - [ ] Verify remote controls, lifecycle, DRM boundaries and target-device behavior.
 
-### 05–15
-- [ ] AURA CINEMA: content interfaces, metadata adapters, artwork, licensing and screensaver.
-- [ ] AURA AUDIO ENGINE: safe DSP, EQ, limiter, route/format capability detection and measured compatibility.
+### 05 — AURA CINEMA
+- [x] Provider-neutral movie/series metadata, artwork, seasons and episode contracts with validation.
+- [x] Provider capability registry with deterministic snapshots and duplicate-ID rejection.
+- [x] Catalog aggregation, filtering, deterministic de-duplication, pagination and provider-failure isolation.
+- [x] Content-details lookup with explicit unsupported/unavailable/error states.
+- [ ] Implement authorized live metadata/artwork adapters, attribution and cache/licensing controls.
+- [ ] Build cinema discovery/detail/watchlist/screensaver presentation and verify provider handoffs.
+
+### 06 — AURA AUDIO ENGINE
+- [x] Define platform-neutral audio route, signal format, evidence, capability and processing-scope contracts.
+- [x] Add DSP admission policy blocking encoded/unknown signals and unverified or mismatched processing scopes.
+- [x] Add JVM regression tests for disconnected routes, PCM boundaries, scope isolation and invalid capability reports.
+- [ ] Implement Android public-API capability and active-route adapters.
+- [ ] Implement app-session EQ/preamp/limiter only where supported, with lifecycle-safe release.
+- [ ] Measure Bluetooth, AUX, USB and HDMI routes on supported hardware; validate codec and passthrough claims.
+
+### 07–15
+
 - [ ] AURA AMBIENT: smart-light integrations, scenes and ambient experiences.
 - [ ] AURA CONNECT: device integrations and consent-based automation.
 - [ ] AURA AI: optional assistant providers and user-controlled permissions.
