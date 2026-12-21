@@ -13,12 +13,12 @@ This roadmap records intent, not completed functionality. Dates and release prom
 ## Phase 1 — Android TV / Google TV reference client
 - [x] Create minimal project/build structure and application shell.
 - [ ] Implement remote-first navigation, focus restoration, and back behavior.
-- [ ] Enumerate and launch installed apps using scoped package visibility (prototype implemented; device validation pending).
-- [ ] Add favorites, preferences, search entry point, clock, and optional weather integration (local favorites prototype implemented; remaining UI and device validation pending).
+- [x] Implement Android installed-app discovery and launch using scoped package visibility (CI verified; physical-device validation pending).
+- [ ] Add favorites, preferences, search entry point, clock, and optional weather integration (local favorites and search implemented; shared catalog policy added; settings, clock/weather, and device validation pending).
 - [ ] Validate coexistence with system launcher and essential OS services.
 - [ ] Measure startup, memory, CPU, and navigation latency on reference hardware.
 
-## Phase 2 — Cinema experience
+## Phase 1.5 — AURA APP CATALOG foundation\n- [x] Define platform-neutral app descriptor, categories, conservative package hints, search, de-duplication, and favorite-first ordering.\n- [x] Document Installed versus Discover, official-store preference, compatibility evidence, and safe installation boundaries.\n- [ ] Implement curated Discover metadata feed with verifiable official sources and per-device availability.\n- [ ] Integrate approved store detail/install flows where supported by the target platform.\n- [ ] Add app catalog UI, category filters, publisher/source details, and compatibility states.\n\n## Phase 2 — Cinema experience
 - [ ] Build content presentation interfaces and metadata provider adapters.
 - [ ] Implement configurable hero artwork and themes.
 - [ ] Define licensing, attribution, caching, and provider terms before catalog integration.
