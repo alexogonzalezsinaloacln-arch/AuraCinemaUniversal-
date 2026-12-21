@@ -1,94 +1,35 @@
 # AURA CINEMA — Architecture Baseline
 
-**Status:** Proposed baseline, not an implementation claim.
+**Status:** Android reference client with an initial shared Kotlin domain module. This document distinguishes implemented boundaries from target architecture.
 
-## 1. Architectural objectives
+## Product objectives
+AURA CINEMA targets multiple TV brands, operating systems, device generations, and CPU architectures. A single binary or SDK is not assumed to work everywhere. Shared product behavior is reused where practical; platform-specific behavior stays behind explicit adapters.
 
-AURA CINEMA must support multiple television brands, operating systems, device generations, and CPU architectures without pretending that one binary or one SDK works everywhere. Shared product behavior should be reused where practical; platform-specific behavior must remain behind explicit adapters.
+Priorities: security and user-data protection; correctness and preservation of native OS/media behavior; remote-control usability and accessibility; predictable performance on constrained devices; portability; optional visual effects.
 
-Non-functional priorities, in order:
-1. Security and user-data protection.
-2. Correctness and preservation of native OS/media behavior.
-3. Remote-control usability and accessibility.
-4. Predictable performance on constrained devices.
-5. Portability and maintainability.
-6. Visual effects and optional integrations.
+## Logical layers
+1. **Experience:** remote-first screens, navigation, focus management, accessibility, themes, and visual components.
+2. **Shared domain:** platform-independent models and policies. It must not import Android, vendor, or cloud SDKs.
+3. **Platform clients:** separately built clients owning lifecycle, launcher integration, input, permissions, background execution, app discovery, and platform compliance.
+4. **Adapters:** narrow interfaces for app catalog/launch, media sessions, audio routes, ambient lifecycle, assistants, smart home, secure storage, and updates.
+5. **Optional services:** account sync, community, metadata, configuration, and update metadata. Core launcher functions must remain useful offline.
 
-## 2. Logical layers
+## Implemented boundary
+- Gradle module `:core-domain` contains the app catalog descriptor, categories, classification policy, filtering/sorting policy, and category override codec.
+- `:app` depends on `:core-domain`; Android UI and Android package discovery remain in the Android client.
+- Domain tests execute as JVM unit tests without Android or Robolectric.
+- This is the first extracted domain slice, not yet a complete platform-independent product layer.
 
-### Experience layer
-Remote-first screens, navigation, focus management, accessibility, themes, and visual components. The Cinema Gold theme is the default visual direction, while themes and wallpapers remain configurable.
+## Capability negotiation
+Adapters must report capability identifiers, versions, supported operations, constraints, permission requirements, evidence source, and failure/fallback behavior. Unknown capabilities are unavailable, not guessed. The UI exposes controls only when capability and permission are confirmed.
 
-### Shared product/domain layer
-Platform-independent concepts and policies:
-- installed-app and favorite models;
-- user preferences and profiles;
-- content presentation contracts;
-- feature flags and capability descriptions;
-- audio configuration intent (not direct hardware assumptions);
-- community proposals and moderation states.
+## Media and audio boundary
+AURA must distinguish application DSP from system-wide processing, PCM from encoded passthrough, negotiated channel layouts from marketing labels, and actual sample-rate/codec support from UI selections. Dolby, DTS, Atmos, HDR, ARC/eARC, optical, coaxial, and multichannel claims require per-device, per-route, per-app validation.
 
-This layer must not import Android, vendor, or Cloudflare SDKs.
+## Platform strategy
+Android TV / Google TV is the first reference client. Other TV ecosystems require separate feasibility, SDK, signing, distribution, and review work. See [Platform Strategy](PLATFORM-STRATEGY.md).
 
-### Platform client layer
-A separately built client for each supported operating system. It owns lifecycle, launcher integration, input handling, permissions, background execution, app discovery, and platform compliance.
-
-### Adapter layer
-Narrow interfaces for platform-dependent capabilities:
-- app catalog and launch;
-- media session and playback metadata;
-- audio route discovery and supported controls;
-- screensaver/ambient lifecycle;
-- assistant and smart-home integrations;
-- secure storage and update delivery.
-
-Adapters report actual capabilities and errors. They must not silently claim unsupported features.
-
-### Services layer
-Optional backend services for account sync, community, catalog metadata, configuration, and update metadata. The core launcher must remain useful when services are unavailable. Services must not receive unnecessary device or personal data.
-
-## 3. Capability negotiation
-
-At runtime, each adapter exposes a capability record with:
-- capability identifier and version;
-- supported operations;
-- constraints and supported formats where the OS exposes them;
-- permission requirements;
-- confidence/source (OS-reported, vendor-documented, or experimentally verified);
-- failure and fallback behavior.
-
-The UI exposes a control only when the capability is available and permission has been granted. Unknown capability is treated as unavailable, not guessed.
-
-## 4. Media and audio boundary
-
-AURA AUDIO ENGINE is intended to be lightweight and device-aware. It must distinguish:
-- application-level DSP from system-wide processing;
-- PCM processing from encoded bitstream passthrough;
-- Bluetooth, analog, USB, HDMI ARC/eARC, optical/coaxial routes;
-- channel layouts actually negotiated by the OS from marketing labels;
-- sample rate, bit depth, channel count, and codec support reported by the active pipeline.
-
-A software equalizer cannot guarantee system-wide processing or alter a bitstream it does not receive as PCM. HDMI ARC/eARC, coaxial, Dolby, DTS, Atmos, spatial audio, and 360-degree audio support must be verified per device, app, route, license, and OS API. Never advertise 5.1/5.2/7.1 or a codec merely because the user selects it in a UI.
-
-## 5. Platform strategy
-
-The first reference implementation target is Android TV / Google TV. Other TV ecosystems are separate clients requiring feasibility work and their own SDKs, signing, distribution, and review. See [Platform Strategy](PLATFORM-STRATEGY.md).
-
-## 6. Reliability and offline behavior
-
-- Core navigation and installed-app access should not depend on network availability.
-- Network features must have timeouts, bounded retries, and clear failure states.
-- Optional services must fail closed for privileged operations and degrade gracefully for non-sensitive discovery.
-- Background work must be bounded and user-configurable.
-- State changes must be recoverable after process termination.
-
-## 7. Testing strategy
-
-- Unit tests for domain rules and capability negotiation.
-- Contract tests for each adapter.
-- UI tests for D-pad focus, back navigation, and accessibility.
-- Device tests across representative OS versions, CPU architectures, memory classes, and audio/video routes.
-- Security tests for permissions, storage, update verification, and network boundaries.
-- Performance tests for startup, navigation latency, memory, CPU, and background wakeups.
+## Reliability and quality
+Core navigation and installed-app access should work offline. Network features need timeouts, bounded retries, and clear failure states. Background work is bounded. State changes survive process recreation. Tests include domain unit tests, adapter contracts, D-pad/back/accessibility UI tests, security tests, performance tests, and representative physical-device validation.
 
 No feature is production-ready until its supported-device matrix and test evidence are recorded.

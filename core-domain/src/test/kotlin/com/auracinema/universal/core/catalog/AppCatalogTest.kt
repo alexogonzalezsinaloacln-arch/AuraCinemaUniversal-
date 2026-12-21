@@ -18,29 +18,20 @@ class AppCatalogTest {
 
     @Test
     fun smartTubeAndVlcAreVideoPlayers() {
-        assertEquals(
-            AppCategory.VIDEO_PLAYER,
-            AppCategoryClassifier.classify("com.teamsmart.videomanager.tv")
-        )
+        assertEquals(AppCategory.VIDEO_PLAYER, AppCategoryClassifier.classify("com.teamsmart.videomanager.tv"))
         assertEquals(AppCategory.VIDEO_PLAYER, AppCategoryClassifier.classify("org.example.vlc.player"))
     }
 
     @Test
     fun classificationUsesVisibleLabelWhenPackageIsNotKnown() {
         assertEquals(AppCategory.MUSIC, AppCategoryClassifier.classify("org.example.player", "Poweramp"))
-        assertEquals(
-            AppCategory.VIDEO_PLAYER,
-            AppCategoryClassifier.classify("org.example.tv", "SmartTube")
-        )
+        assertEquals(AppCategory.VIDEO_PLAYER, AppCategoryClassifier.classify("org.example.tv", "SmartTube"))
     }
 
     @Test
     fun unknownPackagesAndUnverifiedLabelsRemainOther() {
         assertEquals(AppCategory.OTHER, AppCategoryClassifier.classify("org.example.unknown"))
-        assertEquals(
-            AppCategory.OTHER,
-            AppCategoryClassifier.classify("org.example.cobalto", "Tizen Cobalto")
-        )
+        assertEquals(AppCategory.OTHER, AppCategoryClassifier.classify("org.example.cobalto", "Tizen Cobalto"))
     }
 
     @Test
@@ -73,15 +64,10 @@ class AppCatalogTest {
     @Test
     fun favoritesOnlyFilterExcludesNonFavoritesAndCombinesWithSearch() {
         val apps = listOf(app("netflix", "Netflix"), app("prime", "Prime Video"))
-        val result = AppCatalogPolicy.filterAndSort(
-            apps, "video", setOf("prime"), favoritesOnly = true
-        )
+        val result = AppCatalogPolicy.filterAndSort(apps, "video", setOf("prime"), favoritesOnly = true)
         assertEquals(listOf("prime"), result.map { it.id })
-        assertTrue(AppCatalogPolicy.filterAndSort(
-            apps, "", emptySet(), favoritesOnly = true
-        ).isEmpty())
+        assertTrue(AppCatalogPolicy.filterAndSort(apps, "", emptySet(), favoritesOnly = true).isEmpty())
     }
-
 
     @Test
     fun categoryOverridesRoundTripAndIgnoreMalformedEntries() {
