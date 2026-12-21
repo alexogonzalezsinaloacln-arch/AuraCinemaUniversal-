@@ -59,8 +59,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add shared focus surface/outline tokens and animated focus scaling to app tiles.
 - [x] Raise the app-search control to the 48 dp minimum interactive target.
 - [x] Add automated palette-contrast and focus/target-token regression tests.
-- [ ] Add user-selectable theme definitions and persistence.
-- [ ] Build reusable TV-first components with deterministic D-pad focus.
+- [x] Add user-selectable theme definitions (Cinema Gold, Graphite, High Contrast) and persistence.
+- [x] Add reusable native focus-navigation helpers and explicit D-pad links for theme chips and app tiles; automated navigation tests cover complete and partial rows.
 - [ ] Complete typography/spacing rollout, reduced-motion behavior and device accessibility review.
 
 ### 02 — AURA HOME

@@ -24,6 +24,7 @@ import com.auracinema.universal.ui.theme.AuraDesignTokens
 import com.auracinema.universal.ui.theme.AuraViewStyles
 import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
+import com.auracinema.universal.ui.theme.AuraDpadNavigation
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -128,6 +129,7 @@ class MainActivity : Activity() {
             11f, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
 
         searchInput = EditText(this).apply {
+            id = View.generateViewId()
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
             setTextColor(this@MainActivity.foreground)
@@ -182,6 +184,7 @@ class MainActivity : Activity() {
         selector.addView(label("TEMA", AuraDesignTokens.Typography.LABEL_SP, muted, true).apply {
             setPadding(0, 0, dp(10), 0)
         })
+        val themeChips = mutableListOf<View>()
         AuraThemes.ALL.forEach { option ->
             val selected = option.id == themePalette.id
             val chip = TextView(this).apply {
@@ -228,10 +231,12 @@ class MainActivity : Activity() {
                     recreate()
                 }
             }
+            themeChips.add(chip)
             selector.addView(chip, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(AuraDesignTokens.Spacing.MIN_INTERACTIVE_TARGET_DP)
             ).apply { marginEnd = dp(8) })
         }
+        AuraDpadNavigation.connectLinear(themeChips)
         return selector
     }
 
@@ -260,6 +265,7 @@ class MainActivity : Activity() {
             return
         }
 
+        val appTiles = mutableListOf<View>()
         apps.chunked(4).forEach { group ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             group.forEach { app ->
@@ -295,6 +301,7 @@ class MainActivity : Activity() {
                     setImageDrawable(app.resolveInfo.loadIcon(packageManager))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
+                appTiles.add(tile)
                 tile.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
                 tile.addView(TextView(this).apply {
                     text = (if (isFavorite) "★ " else "") + app.label
@@ -315,6 +322,7 @@ class MainActivity : Activity() {
             }
             container.addView(row)
         }
+        AuraDpadNavigation.connectGrid(appTiles, columns = 4, upBoundaryId = searchInput?.id)
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
         if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
