@@ -62,7 +62,10 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add user-selectable theme definitions (Cinema Gold, Graphite, High Contrast) and persistence.
 - [x] Add reusable native focus-navigation helpers and explicit D-pad links for theme chips and app tiles; automated navigation tests cover complete and partial rows.
 - [x] Honor the Android system animator setting for focus scaling; add deterministic duration-policy regression tests.
-- [x] Expand semantic typography/spacing token consumption across the Android reference home shell (hero, sections, app tiles, controls and supporting text).\n- [ ] Complete remaining cross-screen typography/spacing rollout and device accessibility review on supported TV sizes and hardware.
+- [x] Expand semantic typography/spacing token consumption across the Android reference home shell (hero, sections, app tiles, controls and supporting text).
+- [x] Add shared elevated-card and focusable-control surfaces; apply active theme and semantic tokens to Now Playing and theme chips.
+- [x] Add Robolectric coverage for Now Playing visibility, theme palette, 48 dp remote targets and shared control/card styling (execution pending).
+- [ ] Complete remaining cross-screen typography/spacing rollout and device accessibility review on supported TV sizes and hardware.
 
 ### 02 — AURA HOME
 - [ ] Hero area, favorites, navigation and responsive TV layout.
