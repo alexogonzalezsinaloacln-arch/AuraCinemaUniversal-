@@ -141,6 +141,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildMediaAccessButton(): TextView = TextView(this).apply {
+        id = View.generateViewId()
         textSize = 12f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
