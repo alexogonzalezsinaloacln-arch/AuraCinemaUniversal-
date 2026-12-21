@@ -102,6 +102,8 @@ class AuraPlaybackSession private constructor(
     fun pause(): Boolean {
         if (released || playerReleased || currentState == AuraPlaybackState.ERROR) return false
         playWhenReady = false
+        // A manual pause always cancels a pending transient-focus auto-resume.
+        resumeAfterTransientFocus = false
         if (currentState == AuraPlaybackState.PREPARING || currentState == AuraPlaybackState.PAUSED) return true
         if (currentState != AuraPlaybackState.PLAYING) return false
         return try {
@@ -111,6 +113,16 @@ class AuraPlaybackSession private constructor(
         } catch (_: RuntimeException) {
             fail()
             false
+        }
+    }
+
+    private fun pauseForTransientFocusLoss() {
+        if (currentState != AuraPlaybackState.PLAYING) return
+        try {
+            player.pause()
+            transition(AuraPlaybackState.PAUSED)
+        } catch (_: RuntimeException) {
+            fail()
         }
     }
 
@@ -156,7 +168,7 @@ class AuraPlaybackSession private constructor(
                     resumeAfterTransientFocus = currentState == AuraPlaybackState.PLAYING
                     ducked = false
                     applyEffectiveVolume()
-                    if (resumeAfterTransientFocus) pause()
+                    if (resumeAfterTransientFocus) pauseForTransientFocusLoss()
                 }
                 AuraAudioFocusChange.LOSS_TRANSIENT_CAN_DUCK -> {
                     if (currentState == AuraPlaybackState.PLAYING) {
