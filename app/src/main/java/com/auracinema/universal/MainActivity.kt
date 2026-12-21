@@ -21,6 +21,7 @@ import com.auracinema.universal.core.catalog.AppCategoryClassifier
 import com.auracinema.universal.core.catalog.AppDescriptor
 import com.auracinema.universal.media.NowPlayingWidget
 import com.auracinema.universal.ui.theme.AuraDesignTokens
+import com.auracinema.universal.ui.theme.AuraViewStyles
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -196,7 +197,7 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     setPadding(dp(8), dp(10), dp(8), dp(10))
-                    background = tileBackground(false)
+                    background = AuraViewStyles.focusableTile(this@MainActivity, focused = false)
                     isFocusable = true
                     isClickable = true
                     isLongClickable = true
@@ -212,7 +213,7 @@ class MainActivity : Activity() {
                         true
                     }
                     setOnFocusChangeListener { view, focused ->
-                        view.background = tileBackground(focused)
+                        view.background = AuraViewStyles.focusableTile(this@MainActivity, focused)
                         val targetScale = if (focused) AuraDesignTokens.Focus.SCALE else 1f
                         view.animate().scaleX(targetScale).scaleY(targetScale)
                             .setDuration(AuraDesignTokens.Focus.SCALE_DURATION_MS).start()
@@ -281,18 +282,6 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             refreshApps()
         }
-    }
-
-    private fun tileBackground(focused: Boolean): GradientDrawable {
-        val drawable = rounded(
-            if (focused) AuraDesignTokens.Colors.SURFACE_FOCUSED else surface,
-            dp(AuraDesignTokens.Shape.TILE_RADIUS_DP)
-        )
-        drawable.setStroke(
-            dp(if (focused) AuraDesignTokens.Focus.BORDER_WIDTH_DP else AuraDesignTokens.Focus.DEFAULT_BORDER_WIDTH_DP),
-            if (focused) AuraDesignTokens.Colors.FOCUS_OUTLINE else AuraDesignTokens.Colors.BORDER_SUBTLE
-        )
-        return drawable
     }
 
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
