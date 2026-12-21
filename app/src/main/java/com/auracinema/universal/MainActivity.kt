@@ -78,7 +78,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(this@MainActivity.background)
-            setPadding(dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP), dp(AuraDesignTokens.Spacing.LG_DP), dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP), dp(20f))
+            setPadding(\n                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),\n                dp(AuraDesignTokens.Spacing.LG_DP),\n                dp(AuraDesignTokens.Spacing.TV_SAFE_MARGIN_DP),\n                dp(20f)\n            )
         }
 
         val header = LinearLayout(this).apply {
