@@ -11,10 +11,12 @@ import android.provider.Settings
  * AURA never enables notification access silently or reads notification text.
  */
 object AuraMediaAccess {
+    private const val ENABLED_NOTIFICATION_LISTENERS = "enabled_notification_listeners"
+
     fun isNotificationAccessGranted(context: Context): Boolean {
         val enabledListeners = Settings.Secure.getString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS
+            ENABLED_NOTIFICATION_LISTENERS
         ).orEmpty()
         val expected = ComponentName(context, AuraMediaNotificationListener::class.java)
         return enabledListeners.split(':').any { flattened ->

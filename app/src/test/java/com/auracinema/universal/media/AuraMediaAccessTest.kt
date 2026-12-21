@@ -18,7 +18,7 @@ class AuraMediaAccessTest {
     fun clearEnabledListeners() {
         Settings.Secure.putString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS,
+            "enabled_notification_listeners",
             null
         )
     }
@@ -27,7 +27,7 @@ class AuraMediaAccessTest {
     fun accessIsFalseWhenNoNotificationListenerIsEnabled() {
         Settings.Secure.putString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS,
+            "enabled_notification_listeners",
             ""
         )
 
@@ -39,7 +39,7 @@ class AuraMediaAccessTest {
         val other = ComponentName("com.example.other", "com.example.other.Listener")
         Settings.Secure.putString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS,
+            "enabled_notification_listeners",
             other.flattenToString()
         )
         assertFalse(AuraMediaAccess.isNotificationAccessGranted(context))
@@ -47,7 +47,7 @@ class AuraMediaAccessTest {
         val aura = ComponentName(context, AuraMediaNotificationListener::class.java)
         Settings.Secure.putString(
             context.contentResolver,
-            Settings.Secure.ENABLED_NOTIFICATION_LISTENERS,
+            "enabled_notification_listeners",
             listOf(other.flattenToString(), aura.flattenToString()).joinToString(":")
         )
         assertTrue(AuraMediaAccess.isNotificationAccessGranted(context))
