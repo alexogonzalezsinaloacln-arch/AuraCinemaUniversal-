@@ -24,7 +24,7 @@ interface AudioRouteObservationSource {
 @TargetApi(Build.VERSION_CODES.N)
 class AudioTrackRouteObservationSource private constructor(
     private val track: AudioTrack,
-    handler: Handler,
+    private val handler: Handler,
     private val inspector: AndroidAudioRouteInspector
 ) : AudioRouteObservationSource {
     @Volatile private var callback: (() -> Unit)? = null
