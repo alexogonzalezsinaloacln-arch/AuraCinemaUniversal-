@@ -1,6 +1,6 @@
 # AURA CINEMA — AI Engineering Team
 
-This document defines a low-cost, human-reviewed workflow for using independent AI assistants. It does not grant external services repository access and does not imply that an AI provider has been connected.
+This document defines a low-cost, human-reviewed workflow for using independent AI assistants. Provider integrations are separate and must be explicitly configured.
 
 ## Team roles
 
@@ -18,8 +18,8 @@ This document defines a low-cost, human-reviewed workflow for using independent 
 2. AI findings are hypotheses until verified against source and tests. Do not accept a recommendation solely because multiple models repeat it.
 3. Every finding must include the exact file and symbol/line, impact, reproduction or reasoning, and a test strategy.
 4. Do not upload credentials, signing keys, personal data, proprietary media, or private account information to AI chat services.
-5. Do not send the entire repository to an external provider unless the maintainer explicitly enables that provider and accepts its data terms.
-6. No model/API calls are made by this repository workflow. Provider API credentials and explicit opt-in are prerequisites for direct automated delegation.
+5. The Gemini free tier may use submitted content to improve Google products. The Gemini workflow therefore has a source-free `smoke` mode by default and a separate `review` mode that transmits eligible repository source only when deliberately selected by a maintainer.
+6. Qwen and DeepSeek API access is not assumed to be free merely because their chat websites offer free use. Do not configure a paid endpoint or billing plan without explicit approval.
 7. Keep implementation, automated CI validation, and physical Android TV validation as separate statuses. Hardware testing is pending until performed on the target device.
 
 ## Task sequence for the current baseline
@@ -42,4 +42,22 @@ For every external review, record: provider/model and date; exact commit SHA rev
 
 ## Direct API automation status
 
-Not configured. Qwen, DeepSeek and Gemini chat accounts are not GitHub Actions API credentials. Direct provider calls require the corresponding API access, billing/free-tier eligibility, repository Actions secrets, and a separately reviewed workflow. GitHub Copilot Free is a product entitlement, not a general-purpose API key for Actions. Do not add guessed endpoints or secrets.
+### Gemini
+
+- Repository Actions secret `GEMINI_API_KEY` has been created and its name verified; its value is never stored in the repository.
+- `.github/workflows/ai-review-packet.yml` is a manual workflow using `gemini-3.6-flash`.
+- `smoke` mode sends only a connectivity prompt and no source code. `review` mode sends a bounded source snapshot (up to 100,000 characters) for static analysis and must be selected deliberately.
+- The workflow is on the integration branch and has not yet been executed; it cannot be considered validated until the PR is merged or an eligible workflow dispatch is run.
+- The API key was provisioned on the Free tier without enabling billing. Free-tier availability and quotas can change; the workflow does not use search grounding or paid-only model features.
+
+### Qwen and DeepSeek
+
+Not connected. Their free chat websites do not automatically provide free API credentials. Direct automation requires provider API access, a confirmed no-cost quota, and repository secrets. Never assume a free chat plan includes API usage.
+
+### GitHub Copilot Free
+
+Available as a bounded human-assisted coding tool in supported GitHub/development surfaces. It is not configured as a generic API callable by this Actions workflow.
+
+### Data and review policy
+
+AI reports are advisory static analysis, not proof of correctness. Verify findings with tests and source inspection. Do not transmit private data or secrets. The maintainer must understand and accept the provider's free-tier data handling before selecting source-review mode.
