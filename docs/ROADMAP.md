@@ -30,8 +30,8 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add shared event bus and module registry foundations.
 - [x] Add versioned global settings foundation and capability registry.
 - [x] Document dependency, lifecycle, security and performance contracts.
-- [ ] Add dependency-cycle and missing-dependency validation.
-- [ ] Add module lifecycle and failure-isolation unit tests.
+- [x] Add dependency-cycle and missing-dependency validation.
+- [x] Add module lifecycle and failure-isolation unit tests (CI validation pending).
 - [ ] Add settings migration tests.
 - [ ] Add structured diagnostics and startup/resource measurements.
 - [x] Define versioned first-run onboarding state in CORE settings.
