@@ -106,7 +106,7 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         contentDescription = description
         textSize = 17f
         gravity = Gravity.CENTER
-        setTextColor(foreground)
+        setTextColor(foregroundColor)
         isFocusable = true
         isClickable = true
         background = rounded(Color.rgb(48, 42, 32), dp(8))
