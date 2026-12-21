@@ -43,4 +43,30 @@ class ModuleRegistryTest {
         assertEquals(ModuleState.DEGRADED, result.state)
         assertEquals("start failed", result.lastError)
     }
+    @Test fun dependencyCyclesAreReported() {
+        val registry = ModuleRegistry()
+        registry.register(FakeModule(ModuleDescriptor("alpha", dependencies = setOf("beta"))))
+        registry.register(FakeModule(ModuleDescriptor("beta", dependencies = setOf("alpha"))))
+        assertTrue(registry.validateGraph().any { it.contains("Dependency cycle") })
+    }
+
+    @Test fun activeDependencyCannotStopWhileDependentIsActive() {
+        val registry = ModuleRegistry()
+        registry.register(FakeModule(ModuleDescriptor("base")))
+        registry.register(FakeModule(ModuleDescriptor("feature", dependencies = setOf("base"))))
+        registry.activate("base")
+        registry.activate("feature")
+        val error = runCatching { registry.suspend("base") }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(ModuleState.ACTIVE, registry.snapshot("base")?.state)
+    }
+
+    @Test fun failedStartAttemptsBestEffortCleanup() {
+        val registry = ModuleRegistry()
+        val module = FakeModule(ModuleDescriptor("unstable"), failOnStart = true)
+        registry.register(module)
+        registry.activate("unstable")
+        assertEquals(1, module.stops)
+    }
+
 }
