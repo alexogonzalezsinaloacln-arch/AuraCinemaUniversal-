@@ -12,7 +12,7 @@ import android.widget.TextView
 /** Compact, remote-friendly Now Playing widget for AURA screens. */
 class NowPlayingWidget(context: Context) : LinearLayout(context) {
     private val gold = Color.rgb(201, 169, 110)
-    private val foreground = Color.rgb(244, 240, 231)
+    private val foregroundColor = Color.rgb(244, 240, 231)
     private val muted = Color.rgb(164, 164, 164)
     private val title = TextView(context)
     private val subtitle = TextView(context)
@@ -42,7 +42,7 @@ class NowPlayingWidget(context: Context) : LinearLayout(context) {
         })
         title.apply {
             textSize = 14f
-            setTextColor(foreground)
+            setTextColor(foregroundColor)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
         }
