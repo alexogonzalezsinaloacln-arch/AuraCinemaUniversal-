@@ -51,7 +51,7 @@ class ModuleRegistry {
             val entry = entries[id] ?: return
             visiting += id
             path += id
-            entry.module.descriptor.dependencies.sorted().forEach { dependency ->
+            entry.descriptor.dependencies.sorted().forEach { dependency ->
                 if (dependency in entries) visit(dependency, path)
             }
             path.removeAt(path.lastIndex)
@@ -72,7 +72,7 @@ class ModuleRegistry {
         }
         val graphErrors = validateGraph()
         require(graphErrors.isEmpty()) { graphErrors.joinToString("; ") }
-        val missingActive = entry.module.descriptor.dependencies.filter { entries[it]?.state != ModuleState.ACTIVE }
+        val missingActive = entry.descriptor.dependencies.filter { entries[it]?.state != ModuleState.ACTIVE }
         require(missingActive.isEmpty()) { "Dependencies must be active before $id: ${missingActive.joinToString()}" }
 
         entry.state = ModuleState.LOADING
