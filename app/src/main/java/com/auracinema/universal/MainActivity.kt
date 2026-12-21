@@ -81,12 +81,14 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
-        pendingFocusSnapshot = window.decorView.findViewById<View>(android.R.id.content)?.let(AuraFocusRestoration::capture) ?: pendingFocusSnapshot
+        captureCurrentFocus()
         nowPlayingWidget?.stopObserving()
         super.onStop()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        // Android may save state before onStop(); capture here as well to avoid stale focus.
+        captureCurrentFocus()
         pendingFocusSnapshot?.let { snapshot ->
             snapshot.stableTag?.let { outState.putString(STATE_FOCUS_TAG, it) }
             outState.putInt(STATE_FOCUS_ID, snapshot.viewId)
@@ -97,12 +99,22 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshApps()
+
+        // A normal first launch or a simple pause/resume has no saved target: do not steal focus.
+        val snapshot = pendingFocusSnapshot ?: return
         window.decorView.post {
+            if (pendingFocusSnapshot !== snapshot) return@post
             val root = findViewById<View>(android.R.id.content) ?: return@post
             val fallback = appTileViews + listOfNotNull(searchInput) + themeChipViews
-            AuraFocusRestoration.restore(root, pendingFocusSnapshot, fallback)
+            AuraFocusRestoration.restore(root, snapshot, fallback)
+            // Consume once, even if every candidate disappeared, to avoid repeated focus jumps.
             pendingFocusSnapshot = null
         }
+    }
+
+    private fun captureCurrentFocus() {
+        val contentRoot = findViewById<View>(android.R.id.content) ?: return
+        pendingFocusSnapshot = AuraFocusRestoration.capture(contentRoot) ?: pendingFocusSnapshot
     }
 
     private fun buildHome(): View {
