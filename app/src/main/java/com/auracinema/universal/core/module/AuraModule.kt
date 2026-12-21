@@ -19,7 +19,12 @@ data class ModuleDescriptor(
     init {
         require(id.matches(Regex("[a-z][a-z0-9_.-]*"))) { "Invalid module id: $id" }
         require(version > 0) { "Module version must be positive." }
+        require(dependencies.all { it.matches(ID_PATTERN) }) { "Invalid module dependency id." }
         require(id !in dependencies) { "A module cannot depend on itself." }
+    }
+
+    companion object {
+        private val ID_PATTERN = Regex("[a-z][a-z0-9_.-]*")
     }
 }
 
