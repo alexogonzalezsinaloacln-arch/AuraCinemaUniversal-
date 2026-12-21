@@ -17,6 +17,7 @@ interface AuraMediaPlayerPort {
     fun prepareAsync()
     fun start()
     fun pause()
+    fun setVolume(left: Float, right: Float)
     fun seekTo(positionMs: Int)
     fun currentPositionMs(): Int
     fun durationMs(): Int
@@ -44,6 +45,10 @@ class AuraPlaybackSession private constructor(
     private var released = false
     private var playerReleased = false
     private var equalizer: AudioEqualizerSession? = null
+    private var audioFocus: AuraAudioFocusController? = null
+    private var resumeAfterTransientFocus = false
+    private var userVolume = 1f
+    private var ducked = false
 
     @Synchronized
     fun state(): AuraPlaybackState = currentState
@@ -79,6 +84,8 @@ class AuraPlaybackSession private constructor(
             return true
         }
         if (currentState == AuraPlaybackState.PLAYING) return true
+        val focus = audioFocus
+        if (focus != null && !focus.hasFocusRequest() && !focus.request()) return false
         return try {
             if (currentState == AuraPlaybackState.COMPLETED) player.seekTo(0)
             player.start()
@@ -104,6 +111,60 @@ class AuraPlaybackSession private constructor(
         } catch (_: RuntimeException) {
             fail()
             false
+        }
+    }
+
+    /** Sets the user's linear playback volume; focus ducking is applied on top. */
+    @Synchronized
+    fun setVolume(volume: Float): Boolean {
+        if (released || playerReleased || volume.isNaN() || volume < 0f || volume > 1f) return false
+        userVolume = volume
+        return applyEffectiveVolume()
+    }
+
+    private fun applyEffectiveVolume(): Boolean = try {
+        val effective = userVolume * if (ducked) 0.2f else 1f
+        player.setVolume(effective, effective)
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    private fun handleAudioFocus(change: AuraAudioFocusChange) {
+        synchronized(this) {
+            if (released || playerReleased) return
+            when (change) {
+                AuraAudioFocusChange.LOSS -> {
+                    resumeAfterTransientFocus = false
+                    ducked = false
+                    applyEffectiveVolume()
+                    if (currentState == AuraPlaybackState.PLAYING) pause()
+                    audioFocus?.close()
+                    audioFocus = null
+                }
+                AuraAudioFocusChange.LOSS_TRANSIENT -> {
+                    resumeAfterTransientFocus = currentState == AuraPlaybackState.PLAYING
+                    ducked = false
+                    applyEffectiveVolume()
+                    if (resumeAfterTransientFocus) pause()
+                }
+                AuraAudioFocusChange.LOSS_TRANSIENT_CAN_DUCK -> {
+                    if (currentState == AuraPlaybackState.PLAYING) {
+                        ducked = true
+                        applyEffectiveVolume()
+                    } else {
+                        resumeAfterTransientFocus = false
+                    }
+                }
+                AuraAudioFocusChange.GAIN -> {
+                    ducked = false
+                    applyEffectiveVolume()
+                    val shouldResume = resumeAfterTransientFocus
+                    resumeAfterTransientFocus = false
+                    if (shouldResume && currentState == AuraPlaybackState.PAUSED) play()
+                }
+                AuraAudioFocusChange.UNKNOWN -> Unit
+            }
         }
     }
 
@@ -157,6 +218,8 @@ class AuraPlaybackSession private constructor(
         released = true
         equalizer?.close()
         equalizer = null
+        audioFocus?.close()
+        audioFocus = null
         releasePlayerOnce()
         transition(AuraPlaybackState.RELEASED)
     }
@@ -173,6 +236,9 @@ class AuraPlaybackSession private constructor(
         synchronized(this) {
             if (released || playerReleased) return
             playWhenReady = false
+            resumeAfterTransientFocus = false
+            audioFocus?.close()
+            audioFocus = null
             transition(AuraPlaybackState.COMPLETED)
         }
     }
@@ -211,11 +277,15 @@ class AuraPlaybackSession private constructor(
             context: Context,
             uri: Uri,
             onStateChanged: (AuraPlaybackState) -> Unit = {},
-            factory: AuraMediaPlayerFactory = AndroidAuraMediaPlayerFactory
+            factory: AuraMediaPlayerFactory = AndroidAuraMediaPlayerFactory,
+            focusPort: AuraAudioFocusPort? = AndroidAudioFocusPort(context)
         ): AuraPlaybackSession? {
             if (uri.scheme !in setOf("content", "file", "android.resource")) return null
             val player = try { factory.create() } catch (_: RuntimeException) { return null }
             val session = AuraPlaybackSession(player, onStateChanged)
+            if (focusPort != null) {
+                session.audioFocus = AuraAudioFocusController(focusPort, session::handleAudioFocus)
+            }
             return try {
                 player.setOnPreparedListener(session::onPrepared)
                 player.setOnCompletionListener(session::onCompleted)
@@ -251,6 +321,7 @@ private class AndroidAuraMediaPlayerPort(
     override fun prepareAsync() = player.prepareAsync()
     override fun start() = player.start()
     override fun pause() = player.pause()
+    override fun setVolume(left: Float, right: Float) = player.setVolume(left, right)
     override fun seekTo(positionMs: Int) = player.seekTo(positionMs)
     override fun currentPositionMs(): Int = player.currentPosition
     override fun durationMs(): Int = player.duration

@@ -18,6 +18,8 @@ class AuraPlaybackSessionTest {
         var releaseCalls = 0
         var starts = 0
         var pauses = 0
+        var volumeLeft = 1f
+        var volumeRight = 1f
         var seek = -1
         var sessionId = 42
         var failPrepare = false
@@ -28,6 +30,7 @@ class AuraPlaybackSessionTest {
         override fun prepareAsync() { if (failPrepare) error?.invoke(1, 2) }
         override fun start() { starts++ }
         override fun pause() { pauses++ }
+        override fun setVolume(left: Float, right: Float) { volumeLeft = left; volumeRight = right }
         override fun seekTo(positionMs: Int) { seek = positionMs }
         override fun currentPositionMs() = 0
         override fun durationMs() = 60_000
@@ -40,7 +43,7 @@ class AuraPlaybackSessionTest {
     private fun open(fake: FakePlayer, states: MutableList<AuraPlaybackState> = mutableListOf()) =
         AuraPlaybackSession.open(
             context, Uri.parse("content://media/external/audio/media/1"),
-            { states.add(it) }, AuraMediaPlayerFactory { fake }
+            { states.add(it) }, AuraMediaPlayerFactory { fake }, null
         )
 
     @Test fun opensContentUriAndPreparesAsynchronously() {
@@ -106,7 +109,7 @@ class AuraPlaybackSessionTest {
         val fake = FakePlayer()
         assertNull(AuraPlaybackSession.open(
             context, Uri.parse("https://example.com/audio.mp3"),
-            factory = AuraMediaPlayerFactory { fake }
+            factory = AuraMediaPlayerFactory { fake }, focusPort = null
         ))
         assertFalse(fake.released)
     }
@@ -137,10 +140,77 @@ class AuraPlaybackSessionTest {
         val fake = FakePlayer()
         val session = AuraPlaybackSession.open(
             context, Uri.parse("content://media/external/audio/media/1"),
-            { error("observer failure") }, AuraMediaPlayerFactory { fake }
+            { error("observer failure") }, AuraMediaPlayerFactory { fake }, null
         )!!
         fake.prepared!!.invoke()
         assertEquals(AuraPlaybackState.READY, session.state())
         session.close()
     }
+    private class FakeFocusPort : AuraAudioFocusPort {
+        var grant = true
+        var callback: ((AuraAudioFocusChange) -> Unit)? = null
+        var abandonCalls = 0
+        override fun request(onChange: (AuraAudioFocusChange) -> Unit): Boolean {
+            callback = onChange
+            return grant
+        }
+        override fun abandon() { abandonCalls++ }
+    }
+
+    @Test fun focusDenialPreventsPlaybackStart() {
+        val fake = FakePlayer()
+        val focus = FakeFocusPort().apply { grant = false }
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertFalse(session.play())
+        assertEquals(0, fake.starts)
+        session.close()
+    }
+
+    @Test fun transientFocusLossPausesAndGainResumesOnlyInterruptedPlayback() {
+        val fake = FakePlayer()
+        val focus = FakeFocusPort()
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertTrue(session.play())
+        focus.callback!!(AuraAudioFocusChange.LOSS_TRANSIENT)
+        assertEquals(AuraPlaybackState.PAUSED, session.state())
+        assertEquals(1, fake.pauses)
+        focus.callback!!(AuraAudioFocusChange.GAIN)
+        assertEquals(AuraPlaybackState.PLAYING, session.state())
+        assertEquals(2, fake.starts)
+        session.pause()
+        focus.callback!!(AuraAudioFocusChange.GAIN)
+        assertEquals(AuraPlaybackState.PAUSED, session.state())
+        session.close()
+        assertEquals(1, focus.abandonCalls)
+    }
+
+    @Test fun duckingRestoresUserVolumeAndPermanentLossDoesNotResume() {
+        val fake = FakePlayer()
+        val focus = FakeFocusPort()
+        val session = AuraPlaybackSession.open(
+            context, Uri.parse("content://media/external/audio/media/1"),
+            factory = AuraMediaPlayerFactory { fake }, focusPort = focus
+        )!!
+        fake.prepared!!.invoke()
+        assertTrue(session.setVolume(0.7f))
+        assertTrue(session.play())
+        focus.callback!!(AuraAudioFocusChange.LOSS_TRANSIENT_CAN_DUCK)
+        assertEquals(0.14f, fake.volumeLeft, 0.001f)
+        focus.callback!!(AuraAudioFocusChange.GAIN)
+        assertEquals(0.7f, fake.volumeLeft, 0.001f)
+        focus.callback!!(AuraAudioFocusChange.LOSS)
+        assertEquals(AuraPlaybackState.PAUSED, session.state())
+        focus.callback!!(AuraAudioFocusChange.GAIN)
+        assertEquals(AuraPlaybackState.PAUSED, session.state())
+        session.close()
+    }
+
 }
