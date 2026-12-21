@@ -98,9 +98,9 @@ class MainActivity : Activity() {
         searchInput = EditText(this).apply {
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
-            setTextColor(foreground)
+            setTextColor(this@MainActivity.foreground)
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = rounded(surface, dp(8)).apply {
