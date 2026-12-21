@@ -76,7 +76,6 @@ object AuraDpadNavigation {
             ?: firstBottomControl ?: View.NO_ID
         connectGrid(appTiles, columns = columns, upBoundaryId = searchId)
         connectLinear(bottomControls)
-        val lastApp = appTiles.lastOrNull()
         if (firstBottomControl != null && appTiles.isNotEmpty()) {
             val lastRowStart = ((appTiles.size - 1) / columns) * columns
             val lastRow = appTiles.drop(lastRowStart)
