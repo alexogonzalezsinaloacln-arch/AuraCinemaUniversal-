@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,6 +27,9 @@ class MainActivity : Activity() {
     private val surface = Color.rgb(25, 27, 31)
     private val foreground = Color.rgb(244, 240, 231)
     private val muted = Color.rgb(164, 164, 164)
+    private var cachedApps: List<AppEntry> = emptyList()
+    private var searchQuery: String = ""
+    private var searchInput: EditText? = null
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -91,6 +95,30 @@ class MainActivity : Activity() {
         root.addView(label("Mantén pulsado OK sobre una aplicación para añadirla o quitarla de favoritos.",
             11f, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
 
+        searchInput = EditText(this).apply {
+            hint = "Buscar aplicaciones…"
+            setHintTextColor(muted)
+            setTextColor(foreground)
+            textSize = 15f
+            singleLine = true
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = rounded(surface, dp(8)).apply {
+                setStroke(dp(1), Color.rgb(58, 60, 64))
+            }
+            contentDescription = "Buscar aplicaciones instaladas"
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    searchQuery = s?.toString().orEmpty()
+                    renderApps()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+        }
+        root.addView(searchInput, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { bottomMargin = dp(10) })
+
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
             id = CONTENT_ID
@@ -108,16 +136,22 @@ class MainActivity : Activity() {
     }
 
     private fun refreshApps() {
+        cachedApps = discoverApps()
+        renderApps()
+    }
+
+    private fun renderApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
-        val apps = discoverApps()
+        val apps = cachedApps.filter { it.label.contains(searchQuery, ignoreCase = true) }
         val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
             ?.toSet().orEmpty()
         container.removeAllViews()
 
         if (apps.isEmpty()) {
-            container.addView(label("No se encontraron aplicaciones disponibles.",
-                14f, muted, false))
+            val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
+                else "No hay aplicaciones que coincidan con «$searchQuery»."
+            container.addView(label(message, 14f, muted, false))
             return
         }
 
@@ -182,7 +216,7 @@ class MainActivity : Activity() {
         }
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        focusTarget?.requestFocus()
+        if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
     }
 
     private fun discoverApps(): List<AppEntry> {
