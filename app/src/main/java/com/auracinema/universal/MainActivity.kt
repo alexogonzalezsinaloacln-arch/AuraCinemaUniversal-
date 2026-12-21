@@ -3,7 +3,6 @@ package com.auracinema.universal
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -110,6 +109,7 @@ class MainActivity : Activity() {
 
     private fun refreshApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
+        val previouslyFocusedKey = (container.findFocus()?.tag as? String)
         val apps = discoverApps()
         val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
             ?.toSet().orEmpty()
@@ -139,6 +139,7 @@ class MainActivity : Activity() {
                     isFocusable = true
                     isClickable = true
                     isLongClickable = true
+                    tag = key
                     contentDescription = (if (isFavorite) "Favorito. " else "") + "Abrir ${app.label}. Mantén pulsado para cambiar favorito."
                     setOnClickListener { launchApp(app.component) }
                     setOnLongClickListener {
@@ -179,6 +180,9 @@ class MainActivity : Activity() {
             }
             container.addView(row)
         }
+        val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
+            ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
+        focusTarget?.requestFocus()
     }
 
     private fun discoverApps(): List<AppEntry> {
@@ -188,7 +192,7 @@ class MainActivity : Activity() {
         )
         return launcherIntents.flatMap { intent ->
             @Suppress("DEPRECATION")
-            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            packageManager.queryIntentActivities(intent, 0)
         }
             .filter { it.activityInfo.packageName != packageName && it.activityInfo.exported }
             .map { info ->
