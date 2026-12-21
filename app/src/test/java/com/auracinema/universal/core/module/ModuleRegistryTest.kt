@@ -29,6 +29,22 @@ class ModuleRegistryTest {
         assertEquals(1, module.stops)
     }
 
+    @Test fun invalidDependencyIdIsRejectedAtRegistrationEvenIfSetWasMutated() {
+        val dependencies = mutableSetOf("base")
+        val descriptor = ModuleDescriptor("feature", dependencies = dependencies)
+        dependencies += "Invalid ID"
+        val registry = ModuleRegistry()
+        val error = runCatching { registry.register(FakeModule(descriptor)) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test fun selfDependencyIsRejected() {
+        val error = runCatching {
+            ModuleDescriptor("feature", dependencies = setOf("feature"))
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
     @Test fun missingDependencyPreventsActivation() {
         val registry = ModuleRegistry()
         registry.register(FakeModule(ModuleDescriptor("cinema", dependencies = setOf("media_session"))))
