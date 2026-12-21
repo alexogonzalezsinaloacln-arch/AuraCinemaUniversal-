@@ -100,4 +100,31 @@ class ModuleRegistryTest {
         assertEquals(ModuleState.DEGRADED, result.state)
         assertEquals("stop failed", result.lastError)
     }
+    @Test fun registeredDependenciesCannotBeChangedByOriginalMutableSet() {
+        val registry = ModuleRegistry()
+        val dependencies = mutableSetOf("base")
+        registry.register(FakeModule(ModuleDescriptor("feature", dependencies = dependencies)))
+
+        dependencies.clear()
+        dependencies += "unexpected"
+
+        assertTrue(registry.validateGraph().any { it.contains("missing dependency base") })
+        registry.register(FakeModule(ModuleDescriptor("base")))
+        assertTrue(registry.validateGraph().isEmpty())
+        assertEquals(ModuleState.ACTIVE, registry.activate("base").state)
+        assertEquals(ModuleState.ACTIVE, registry.activate("feature").state)
+    }
+
+    @Test fun snapshotDependencySetIsReadOnly() {
+        val registry = ModuleRegistry()
+        registry.register(FakeModule(ModuleDescriptor("feature", dependencies = setOf("base"))))
+        val snapshot = requireNotNull(registry.snapshot("feature"))
+        val mutation = runCatching {
+            (snapshot.descriptor.dependencies as MutableSet<String>).add("injected")
+        }.exceptionOrNull()
+
+        assertTrue(mutation is UnsupportedOperationException)
+        assertEquals(setOf("base"), registry.snapshot("feature")?.descriptor?.dependencies)
+    }
+
 }
