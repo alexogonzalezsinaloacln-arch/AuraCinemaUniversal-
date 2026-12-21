@@ -3,6 +3,8 @@ package com.auracinema.universal
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,7 +19,7 @@ import android.widget.TextView
 
 /**
  * Lightweight Android TV launcher foundation.
- * This screen does not replace or disable the device's original system components.
+ * The original system launcher and system components remain untouched.
  */
 class MainActivity : Activity() {
     private val gold = Color.rgb(201, 169, 110)
@@ -25,6 +27,16 @@ class MainActivity : Activity() {
     private val surface = Color.rgb(25, 27, 31)
     private val foreground = Color.rgb(244, 240, 231)
     private val muted = Color.rgb(164, 164, 164)
+
+    private val favoritePreferences by lazy {
+        getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
+    }
+
+    private data class AppEntry(
+        val resolveInfo: ResolveInfo,
+        val component: ComponentName,
+        val label: String
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,12 +51,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // Refresh the installed-app list whenever the user returns from another app.
-        val content = findViewById<LinearLayout>(CONTENT_ID)
-        if (content != null) {
-            content.removeAllViews()
-            populateApps(content)
-        }
+        refreshApps()
     }
 
     private fun buildHome(): View {
@@ -80,15 +87,16 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(142)).apply { topMargin = dp(22) })
 
         root.addView(label("TUS APLICACIONES", 15f, gold, true).apply {
-            setPadding(0, dp(20), 0, dp(10))
+            setPadding(0, dp(20), 0, dp(4))
         })
+        root.addView(label("Mantén pulsado OK sobre una aplicación para añadirla o quitarla de favoritos.",
+            11f, muted, false).apply { setPadding(0, 0, 0, dp(8)) })
 
         val scroll = ScrollView(this).apply { isFillViewport = false }
         val appList = LinearLayout(this).apply {
             id = CONTENT_ID
             orientation = LinearLayout.VERTICAL
         }
-        populateApps(appList)
         scroll.addView(appList)
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -100,26 +108,29 @@ class MainActivity : Activity() {
         return root
     }
 
-    private fun populateApps(container: LinearLayout) {
-        val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        val standard = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolved = (packageManager.queryIntentActivities(leanback, 0) +
-            packageManager.queryIntentActivities(standard, 0))
-            .filter { it.activityInfo.packageName != packageName }
-            .distinctBy { it.activityInfo.packageName }
-            .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+    private fun refreshApps() {
+        val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
+        val apps = discoverApps()
+        val favorites = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
+            ?.toSet().orEmpty()
+        container.removeAllViews()
 
-        if (resolved.isEmpty()) {
+        if (apps.isEmpty()) {
             container.addView(label("No se encontraron aplicaciones disponibles.",
                 14f, muted, false))
             return
         }
 
-        resolved.chunked(4).forEach { group ->
+        val ordered = apps.sortedWith(
+            compareByDescending<AppEntry> { favorites.contains(it.component.flattenToString()) }
+                .thenBy { it.label.lowercase() }
+        )
+
+        ordered.chunked(4).forEach { group ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            group.forEach { resolveInfo ->
-                val activityInfo = resolveInfo.activityInfo
-                val appName = resolveInfo.loadLabel(packageManager).toString()
+            group.forEach { app ->
+                val key = app.component.flattenToString()
+                val isFavorite = favorites.contains(key)
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
@@ -127,18 +138,16 @@ class MainActivity : Activity() {
                     background = tileBackground(false)
                     isFocusable = true
                     isClickable = true
-                    contentDescription = "Abrir $appName"
-                    setOnClickListener {
-                        val intent = Intent(Intent.ACTION_MAIN).apply {
-                            addCategory(Intent.CATEGORY_LAUNCHER)
-                            component = ComponentName(activityInfo.packageName, activityInfo.name)
-                        }
-                        try {
-                            startActivity(intent)
-                        } catch (_: Exception) {
-                            // An app may have been removed or disabled since the list was drawn.
-                            populateApps(container.apply { removeAllViews() })
-                        }
+                    isLongClickable = true
+                    contentDescription = (if (isFavorite) "Favorito. " else "") + "Abrir ${app.label}. Mantén pulsado para cambiar favorito."
+                    setOnClickListener { launchApp(app.component) }
+                    setOnLongClickListener {
+                        val updated = favoritePreferences.getStringSet(KEY_FAVORITES, emptySet())
+                            ?.toMutableSet() ?: mutableSetOf()
+                        if (!updated.add(key)) updated.remove(key)
+                        favoritePreferences.edit().putStringSet(KEY_FAVORITES, updated).apply()
+                        refreshApps()
+                        true
                     }
                     setOnFocusChangeListener { view, focused ->
                         view.background = tileBackground(focused)
@@ -147,12 +156,12 @@ class MainActivity : Activity() {
                     }
                 }
                 val icon = ImageView(this).apply {
-                    setImageDrawable(resolveInfo.loadIcon(packageManager))
+                    setImageDrawable(app.resolveInfo.loadIcon(packageManager))
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
                 tile.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
                 tile.addView(TextView(this).apply {
-                    text = appName
+                    text = (if (isFavorite) "★ " else "") + app.label
                     textSize = 13f
                     setTextColor(this@MainActivity.foreground)
                     typeface = Typeface.DEFAULT_BOLD
@@ -169,6 +178,35 @@ class MainActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(0, dp(100), 1f))
             }
             container.addView(row)
+        }
+    }
+
+    private fun discoverApps(): List<AppEntry> {
+        val launcherIntents = listOf(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        )
+        return launcherIntents.flatMap { intent ->
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+            .filter { it.activityInfo.packageName != packageName && it.activityInfo.exported }
+            .map { info ->
+                AppEntry(
+                    resolveInfo = info,
+                    component = ComponentName(info.activityInfo.packageName, info.activityInfo.name),
+                    label = info.loadLabel(packageManager).toString()
+                )
+            }
+            .distinctBy { it.component.flattenToString() }
+    }
+
+    private fun launchApp(component: ComponentName) {
+        val intent = Intent(Intent.ACTION_MAIN).setComponent(component)
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            refreshApps()
         }
     }
 
@@ -197,5 +235,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val CONTENT_ID = 0x00A001
+        private const val KEY_FAVORITES = "favorite_components"
     }
 }
