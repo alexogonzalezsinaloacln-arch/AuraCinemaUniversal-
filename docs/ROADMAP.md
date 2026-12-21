@@ -31,9 +31,11 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 - [x] Add versioned global settings foundation and capability registry.
 - [x] Document dependency, lifecycle, security and performance contracts.
 - [x] Add dependency-cycle and missing-dependency validation.
-- [x] Add module lifecycle and failure-isolation unit tests (CI validation pending).
-- [ ] Add settings migration tests.
-- [x] Add bounded in-memory structured diagnostics with input validation and unit tests.\n- [ ] Add startup/resource measurements.
+- [x] Add module lifecycle and failure-isolation unit tests.
+- [x] Add bounded in-memory structured diagnostics with input validation and unit tests.
+- [x] Add a non-destructive settings schema marker and pure migration-policy unit tests.
+- [ ] Add Android-backed settings persistence/defaults tests.
+- [ ] Add startup/resource measurements.
 - [x] Define versioned first-run onboarding state in CORE settings.
 - [ ] Implement and validate the cinematic welcome UI after CORE is stable.
 - [ ] Verify CORE initialization and behavior on Android TV reference hardware.
