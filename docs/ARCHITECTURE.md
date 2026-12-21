@@ -33,3 +33,10 @@ Android TV / Google TV is the first reference client. Other TV ecosystems requir
 Core navigation and installed-app access should work offline. Network features need timeouts, bounded retries, and clear failure states. Background work is bounded. State changes survive process recreation. Tests include domain unit tests, adapter contracts, D-pad/back/accessibility UI tests, security tests, performance tests, and representative physical-device validation.
 
 No feature is production-ready until its supported-device matrix and test evidence are recorded.
+
+
+## Android Home presentation boundary
+- `app/.../feature/home/AuraHomeScreen` owns the Home view hierarchy and remote-focusable presentation controls.
+- `MainActivity` retains Android lifecycle, installed-app discovery, preference persistence, launch handoff, and catalog state orchestration.
+- `HomeFilter` is a presentation-level selection model; actual filtering and sorting remain in `:core-domain`.
+- This is a package-level feature boundary inside the Android client, not yet a separately published Gradle feature module.
