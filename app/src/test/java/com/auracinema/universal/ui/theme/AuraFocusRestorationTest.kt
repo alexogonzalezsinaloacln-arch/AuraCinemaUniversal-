@@ -14,6 +14,26 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class AuraFocusRestorationTest {
     @Test
+    fun requestsInitialFocusOnlyWhenNothingElseOwnsFocus() {
+        assertTrue(AuraFocusRestoration.shouldRequestInitialFocus(
+            hasExistingFocus = false,
+            hasPendingSnapshot = false
+        ))
+        assertFalse(AuraFocusRestoration.shouldRequestInitialFocus(
+            hasExistingFocus = true,
+            hasPendingSnapshot = false
+        ))
+        assertFalse(AuraFocusRestoration.shouldRequestInitialFocus(
+            hasExistingFocus = false,
+            hasPendingSnapshot = true
+        ))
+        assertFalse(AuraFocusRestoration.shouldRequestInitialFocus(
+            hasExistingFocus = true,
+            hasPendingSnapshot = true
+        ))
+    }
+
+    @Test
     fun capturesStableTagAndRestoresMatchingViewAfterRebuild() {
         val context = RuntimeEnvironment.getApplication()
         val root = FrameLayout(context).apply { isFocusableInTouchMode = true }
