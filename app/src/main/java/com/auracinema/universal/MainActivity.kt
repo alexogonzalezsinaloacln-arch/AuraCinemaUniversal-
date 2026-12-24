@@ -105,7 +105,8 @@ class MainActivity : Activity() {
         window.decorView.post {
             if (pendingFocusSnapshot !== snapshot) return@post
             val root = findViewById<View>(android.R.id.content) ?: return@post
-            val fallback = appTileViews + listOfNotNull(searchInput) + themeChipViews
+            val fallback = appTileViews + listOfNotNull(searchInput) + themeChipViews +
+                nowPlayingWidget?.focusableControls().orEmpty()
             AuraFocusRestoration.restore(root, snapshot, fallback)
             // Consume once, even if every candidate disappeared, to avoid repeated focus jumps.
             pendingFocusSnapshot = null
