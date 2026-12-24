@@ -294,6 +294,9 @@ class MainActivity : Activity() {
 
     private fun renderApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
+        // Capture focus before replacing app rows: search, theme chips and Now Playing live
+        // outside this container and must not lose focus during an app-list refresh.
+        val focusBeforeRender = findViewById<View>(android.R.id.content)?.findFocus()
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
         val appsById = cachedApps.associateBy { it.descriptor.id }
         val apps = AppCatalogPolicy.filterAndSort(
@@ -384,7 +387,17 @@ class MainActivity : Activity() {
         refreshHomeNavigation()
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
+        if (previouslyFocusedKey != null) {
+            // Preserve the same app when it still exists; do not jump elsewhere if it vanished.
+            focusTarget?.requestFocus()
+        } else if (AuraFocusRestoration.shouldRequestInitialFocus(
+                hasExistingFocus = focusBeforeRender != null,
+                hasPendingSnapshot = pendingFocusSnapshot != null
+            )) {
+            // Only the first unfocused render should choose a default tile. Refreshes must not
+            // steal focus from theme controls, search, media controls or a pending restore.
+            focusTarget?.requestFocus()
+        }
     }
 
     private fun refreshHomeNavigation() {
