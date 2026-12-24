@@ -15,8 +15,8 @@ object AuraFocusRestoration {
         !hasExistingFocus && !hasPendingSnapshot
 
     /** A removed focused app must hand focus to a visible replacement or search. */
-    fun shouldUseGridFallback(focusWasInAppGrid: Boolean, matchingTileExists: Boolean): Boolean =
-        focusWasInAppGrid && !matchingTileExists
+    fun shouldUseGridFallback(focusWasInAppGrid: Boolean, focusWasRestored: Boolean): Boolean =
+        focusWasInAppGrid && !focusWasRestored
 
     fun capture(root: View): Snapshot? {
         val focused = root.findFocus() ?: return null
