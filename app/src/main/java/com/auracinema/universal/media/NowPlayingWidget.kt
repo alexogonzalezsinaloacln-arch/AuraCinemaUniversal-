@@ -22,9 +22,9 @@ class NowPlayingWidget(
     private val title = TextView(context)
     private val subtitle = TextView(context)
     private val status = TextView(context)
-    private val playPause = actionButton("▶", "Reproducir o pausar")
-    private val previous = actionButton("◀|", "Pista anterior")
-    private val next = actionButton("|▶", "Pista siguiente")
+    private val playPause = actionButton("▶", "Reproducir o pausar", "now-playing:play-pause")
+    private val previous = actionButton("◀|", "Pista anterior", "now-playing:previous")
+    private val next = actionButton("|▶", "Pista siguiente", "now-playing:next")
     private var subscription: AutoCloseable? = null
     private var latest: MediaSessionSnapshot? = null
 
@@ -135,7 +135,8 @@ class NowPlayingWidget(
         updateControlNavigation()
     }
 
-    private fun actionButton(symbol: String, description: String) = TextView(context).apply {
+    private fun actionButton(symbol: String, description: String, stableTag: String) = TextView(context).apply {
+        tag = stableTag
         text = symbol
         contentDescription = description
         textSize = AuraDesignTokens.Typography.MEDIA_ACTION_SP
