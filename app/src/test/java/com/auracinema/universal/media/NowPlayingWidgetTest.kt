@@ -39,6 +39,17 @@ class NowPlayingWidgetTest {
     }
 
     @Test
+    fun transportControlsExposeStableSemanticFocusTags() {
+        val context = RuntimeEnvironment.getApplication()
+        val widget = NowPlayingWidget(context, AuraThemes.CINEMA_GOLD)
+        val controls = widget.focusableControls()
+
+        assertEquals("now-playing:previous", controls[0].tag)
+        assertEquals("now-playing:play-pause", controls[1].tag)
+        assertEquals("now-playing:next", controls[2].tag)
+    }
+
+    @Test
     fun transportControlsMeetTheMinimumRemoteTargetSize() {
         val context = RuntimeEnvironment.getApplication()
         val widget = NowPlayingWidget(context, AuraThemes.CINEMA_GOLD)

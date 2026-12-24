@@ -26,6 +26,7 @@ import com.auracinema.universal.ui.theme.AuraThemePalette
 import com.auracinema.universal.ui.theme.AuraThemes
 import com.auracinema.universal.ui.theme.AuraDpadNavigation
 import com.auracinema.universal.ui.theme.AuraMotion
+import com.auracinema.universal.ui.theme.AuraFocusRestoration
 
 /**
  * Lightweight Android TV launcher foundation.
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
     private var themeChipViews: List<View> = emptyList()
     private var appTileViews: List<View> = emptyList()
     private var nowPlayingWidget: NowPlayingWidget? = null
+    private var pendingFocusSnapshot: AuraFocusRestoration.Snapshot? = null
 
     private val favoritePreferences by lazy {
         getSharedPreferences("aura_home_preferences", MODE_PRIVATE)
@@ -68,6 +70,9 @@ class MainActivity : Activity() {
             or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         setContentView(buildHome())
+        if (savedInstanceState != null) {
+            pendingFocusSnapshot = AuraFocusRestoration.Snapshot(savedInstanceState.getString(STATE_FOCUS_TAG), savedInstanceState.getInt(STATE_FOCUS_ID, View.NO_ID))
+        }
     }
 
     override fun onStart() {
@@ -76,13 +81,41 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        captureCurrentFocus()
         nowPlayingWidget?.stopObserving()
         super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        // Android may save state before onStop(); capture here as well to avoid stale focus.
+        captureCurrentFocus()
+        pendingFocusSnapshot?.let { snapshot ->
+            snapshot.stableTag?.let { outState.putString(STATE_FOCUS_TAG, it) }
+            outState.putInt(STATE_FOCUS_ID, snapshot.viewId)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
         super.onResume()
         refreshApps()
+
+        // A normal first launch or a simple pause/resume has no saved target: do not steal focus.
+        val snapshot = pendingFocusSnapshot ?: return
+        window.decorView.post {
+            if (pendingFocusSnapshot !== snapshot) return@post
+            val root = findViewById<View>(android.R.id.content) ?: return@post
+            val fallback = appTileViews + listOfNotNull(searchInput) + themeChipViews +
+                nowPlayingWidget?.focusableControls().orEmpty()
+            AuraFocusRestoration.restore(root, snapshot, fallback)
+            // Consume once, even if every candidate disappeared, to avoid repeated focus jumps.
+            pendingFocusSnapshot = null
+        }
+    }
+
+    private fun captureCurrentFocus() {
+        val contentRoot = findViewById<View>(android.R.id.content) ?: return
+        pendingFocusSnapshot = AuraFocusRestoration.capture(contentRoot) ?: pendingFocusSnapshot
     }
 
     private fun buildHome(): View {
@@ -133,6 +166,8 @@ class MainActivity : Activity() {
 
         searchInput = EditText(this).apply {
             id = View.generateViewId()
+            // Stable identity lets focus restoration survive Activity recreation.
+            tag = SEARCH_FOCUS_TAG
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
             setTextColor(this@MainActivity.foreground)
@@ -212,6 +247,8 @@ class MainActivity : Activity() {
         AuraThemes.ALL.forEach { option ->
             val selected = option.id == themePalette.id
             val chip = TextView(this).apply {
+                // Theme selection recreates the Activity; retain the focused theme by semantic ID.
+                tag = THEME_FOCUS_TAG_PREFIX + option.id
                 text = option.name
                 textSize = AuraDesignTokens.Typography.CONTROL_SP
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -258,6 +295,10 @@ class MainActivity : Activity() {
 
     private fun renderApps() {
         val container = findViewById<LinearLayout>(CONTENT_ID) ?: return
+        // Capture focus before replacing app rows: search, theme chips and Now Playing live
+        // outside this container and must not lose focus during an app-list refresh.
+        val focusBeforeRender = findViewById<View>(android.R.id.content)?.findFocus()
+        val focusWasInAppGrid = container.hasFocus()
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
         val appsById = cachedApps.associateBy { it.descriptor.id }
         val apps = AppCatalogPolicy.filterAndSort(
@@ -274,9 +315,10 @@ class MainActivity : Activity() {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
             container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
-            searchInput?.let {
-                refreshHomeNavigation()
-            }
+            refreshHomeNavigation()
+            // If the focused app disappeared and the grid is now empty, move focus to
+            // the search control instead of leaving the remote without a visible owner.
+            if (focusWasInAppGrid) searchInput?.requestFocus()
             return
         }
 
@@ -348,7 +390,26 @@ class MainActivity : Activity() {
         refreshHomeNavigation()
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
-        if (searchInput?.hasFocus() != true) focusTarget?.requestFocus()
+        if (previouslyFocusedKey != null) {
+            // Preserve the same app when it still exists. If it disappeared, use a visible
+            // grid fallback; if the grid is empty, the search control owns focus instead.
+            val focusRestored = focusTarget?.requestFocus() == true
+            if (AuraFocusRestoration.shouldUseGridFallback(
+                    focusWasInAppGrid = focusWasInAppGrid,
+                    focusWasRestored = focusRestored
+                )) {
+                appTileViews.firstOrNull()?.requestFocus() ?: searchInput?.requestFocus()
+            }
+        } else if (focusWasInAppGrid) {
+            appTileViews.firstOrNull()?.requestFocus() ?: searchInput?.requestFocus()
+        } else if (AuraFocusRestoration.shouldRequestInitialFocus(
+                hasExistingFocus = focusBeforeRender != null,
+                hasPendingSnapshot = pendingFocusSnapshot != null
+            )) {
+            // Only the first unfocused render should choose a default tile. Refreshes must not
+            // steal focus from theme controls, search, media controls or a pending restore.
+            focusTarget?.requestFocus()
+        }
     }
 
     private fun refreshHomeNavigation() {
@@ -423,5 +484,9 @@ class MainActivity : Activity() {
         private const val KEY_FAVORITES = "favorite_components"
         private const val THEME_PREFERENCES = "aura_theme_preferences"
         private const val KEY_SELECTED_THEME = "selected_theme"
+        private const val STATE_FOCUS_TAG = "aura_focus_tag"
+        private const val STATE_FOCUS_ID = "aura_focus_id"
+        private const val SEARCH_FOCUS_TAG = "search:apps"
+        private const val THEME_FOCUS_TAG_PREFIX = "theme:"
     }
 }

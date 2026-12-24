@@ -47,3 +47,8 @@ Short transitions; honor reduced-motion preference. No continuous parallax on lo
 
 ## Responsive behavior
 Scale tokens across 720p, 1080p and 4K without linear asset-memory growth. Prefer vector icons, small type scale and reusable components. Verify overscan-safe margins and focus visibility on real TVs.
+
+
+## Restauración de foco (implementación inicial)
+
+La actividad captura el foco al salir de primer plano y lo intenta restaurar al volver. La resolución prioriza la etiqueta estable del elemento (por ejemplo, el identificador de componente de una aplicación), usa el ID de vista como alternativa y dispone de controles visibles como fallback. La restauración automática se cubre con pruebas Robolectric; el recorrido con mando físico y el retorno desde cada aplicación siguen pendientes de validación en Xiaomi TV Box.

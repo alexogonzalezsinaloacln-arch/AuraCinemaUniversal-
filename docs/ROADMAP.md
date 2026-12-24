@@ -108,3 +108,12 @@ Build modules in this order. Runtime activation remains demand-driven; this is n
 ## Definition of done
 
 A module's software baseline requires implementation, automated tests, integration checks, permission review, accessibility review, performance assessment, failure behavior and documentation. Device-specific evidence must be tracked separately for each supported hardware target. Do not mark a feature complete because a mockup, contract or untested build exists.
+
+
+### Restauración de foco
+
+- [x] Helper de captura/restauración con prioridad por etiqueta estable y fallback seguro.
+- [x] Integración inicial en ciclo `onStop`/`onResume` y guardado de estado.
+- [x] Pruebas Robolectric para reconstrucción, fallback, foco externo y controles ocultos.
+- [ ] CI del PR de restauración.
+- [ ] Validación física con mando en Xiaomi TV Box.
