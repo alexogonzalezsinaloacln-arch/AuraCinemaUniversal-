@@ -165,6 +165,8 @@ class MainActivity : Activity() {
 
         searchInput = EditText(this).apply {
             id = View.generateViewId()
+            // Stable identity lets focus restoration survive Activity recreation.
+            tag = SEARCH_FOCUS_TAG
             hint = "Buscar aplicaciones…"
             setHintTextColor(muted)
             setTextColor(this@MainActivity.foreground)
@@ -244,6 +246,8 @@ class MainActivity : Activity() {
         AuraThemes.ALL.forEach { option ->
             val selected = option.id == themePalette.id
             val chip = TextView(this).apply {
+                // Theme selection recreates the Activity; retain the focused theme by semantic ID.
+                tag = THEME_FOCUS_TAG_PREFIX + option.id
                 text = option.name
                 textSize = AuraDesignTokens.Typography.CONTROL_SP
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -457,5 +461,7 @@ class MainActivity : Activity() {
         private const val KEY_SELECTED_THEME = "selected_theme"
         private const val STATE_FOCUS_TAG = "aura_focus_tag"
         private const val STATE_FOCUS_ID = "aura_focus_id"
+        private const val SEARCH_FOCUS_TAG = "search:apps"
+        private const val THEME_FOCUS_TAG_PREFIX = "theme:"
     }
 }
