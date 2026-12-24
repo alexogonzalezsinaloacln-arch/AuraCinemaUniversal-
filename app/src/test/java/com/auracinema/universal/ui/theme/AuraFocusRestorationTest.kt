@@ -34,6 +34,22 @@ class AuraFocusRestorationTest {
     }
 
     @Test
+    fun usesGridFallbackOnlyWhenFocusedAppNoLongerExists() {
+        assertTrue(AuraFocusRestoration.shouldUseGridFallback(
+            focusWasInAppGrid = true,
+            matchingTileExists = false
+        ))
+        assertFalse(AuraFocusRestoration.shouldUseGridFallback(
+            focusWasInAppGrid = true,
+            matchingTileExists = true
+        ))
+        assertFalse(AuraFocusRestoration.shouldUseGridFallback(
+            focusWasInAppGrid = false,
+            matchingTileExists = false
+        ))
+    }
+
+    @Test
     fun capturesStableTagAndRestoresMatchingViewAfterRebuild() {
         val context = RuntimeEnvironment.getApplication()
         val root = FrameLayout(context).apply { isFocusableInTouchMode = true }
