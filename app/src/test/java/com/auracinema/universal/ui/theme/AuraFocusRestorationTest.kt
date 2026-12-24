@@ -37,15 +37,15 @@ class AuraFocusRestorationTest {
     fun usesGridFallbackOnlyWhenFocusedAppNoLongerExists() {
         assertTrue(AuraFocusRestoration.shouldUseGridFallback(
             focusWasInAppGrid = true,
-            matchingTileExists = false
+            focusWasRestored = false
         ))
         assertFalse(AuraFocusRestoration.shouldUseGridFallback(
             focusWasInAppGrid = true,
-            matchingTileExists = true
+            focusWasRestored = true
         ))
         assertFalse(AuraFocusRestoration.shouldUseGridFallback(
             focusWasInAppGrid = false,
-            matchingTileExists = false
+            focusWasRestored = false
         ))
     }
 
