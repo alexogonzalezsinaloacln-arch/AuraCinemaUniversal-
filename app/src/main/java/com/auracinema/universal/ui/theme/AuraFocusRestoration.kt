@@ -10,6 +10,10 @@ import android.view.ViewGroup
 object AuraFocusRestoration {
     data class Snapshot(val stableTag: String? = null, val viewId: Int = View.NO_ID)
 
+    /** Initial focus is assigned only on a genuinely unfocused first render. */
+    fun shouldRequestInitialFocus(hasExistingFocus: Boolean, hasPendingSnapshot: Boolean): Boolean =
+        !hasExistingFocus && !hasPendingSnapshot
+
     fun capture(root: View): Snapshot? {
         val focused = root.findFocus() ?: return null
         if (focused !== root && !isDescendant(root, focused)) return null
