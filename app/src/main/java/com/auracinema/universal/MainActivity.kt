@@ -297,6 +297,7 @@ class MainActivity : Activity() {
         // Capture focus before replacing app rows: search, theme chips and Now Playing live
         // outside this container and must not lose focus during an app-list refresh.
         val focusBeforeRender = findViewById<View>(android.R.id.content)?.findFocus()
+        val focusWasInAppGrid = container.hasFocus()
         val previouslyFocusedKey = (container.findFocus()?.tag as? String)
         val appsById = cachedApps.associateBy { it.descriptor.id }
         val apps = AppCatalogPolicy.filterAndSort(
@@ -313,9 +314,10 @@ class MainActivity : Activity() {
             val message = if (searchQuery.isBlank()) "No se encontraron aplicaciones disponibles."
                 else "No hay aplicaciones que coincidan con «$searchQuery»."
             container.addView(label(message, AuraDesignTokens.Typography.BODY_SP, muted, false))
-            searchInput?.let {
-                refreshHomeNavigation()
-            }
+            refreshHomeNavigation()
+            // If the focused app disappeared and the grid is now empty, move focus to
+            // the search control instead of leaving the remote without a visible owner.
+            if (focusWasInAppGrid) searchInput?.requestFocus()
             return
         }
 
@@ -388,8 +390,13 @@ class MainActivity : Activity() {
         val focusTarget = previouslyFocusedKey?.let { container.findViewWithTag<View>(it) }
             ?: (container.getChildAt(0) as? ViewGroup)?.getChildAt(0)
         if (previouslyFocusedKey != null) {
-            // Preserve the same app when it still exists; do not jump elsewhere if it vanished.
-            focusTarget?.requestFocus()
+            // Preserve the same app when it still exists. If it disappeared, use a visible
+            // grid fallback; if the grid is empty, the search control owns focus instead.
+            if (focusTarget?.requestFocus() != true && focusWasInAppGrid) {
+                appTileViews.firstOrNull()?.requestFocus() ?: searchInput?.requestFocus()
+            }
+        } else if (focusWasInAppGrid) {
+            appTileViews.firstOrNull()?.requestFocus() ?: searchInput?.requestFocus()
         } else if (AuraFocusRestoration.shouldRequestInitialFocus(
                 hasExistingFocus = focusBeforeRender != null,
                 hasPendingSnapshot = pendingFocusSnapshot != null
