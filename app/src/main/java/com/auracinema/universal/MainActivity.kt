@@ -392,9 +392,10 @@ class MainActivity : Activity() {
         if (previouslyFocusedKey != null) {
             // Preserve the same app when it still exists. If it disappeared, use a visible
             // grid fallback; if the grid is empty, the search control owns focus instead.
-            if (focusTarget?.requestFocus() != true && AuraFocusRestoration.shouldUseGridFallback(
+            val focusRestored = focusTarget?.requestFocus() == true
+            if (AuraFocusRestoration.shouldUseGridFallback(
                     focusWasInAppGrid = focusWasInAppGrid,
-                    matchingTileExists = focusTarget != null
+                    focusWasRestored = focusRestored
                 )) {
                 appTileViews.firstOrNull()?.requestFocus() ?: searchInput?.requestFocus()
             }
